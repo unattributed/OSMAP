@@ -2359,3 +2359,27 @@ Readback confirmed complete activation and active mailbox, factor and epoch
 state. The mailbox was absent from static rollout selection. Preserve the
 earlier failed UAT and carry this accepted result into `main` via
 [PR #102](https://github.com/unattributed/OSMAP/pull/102).
+
+### 2026-11-29: correct interactive TOTP enrollment input
+
+Two production operator provisioning attempts failed during interactive
+TOTP enrollment verification. Both stopped before remote factor mutation.
+A separate terminal diagnostic accepted clipboard input when Bash silent
+input was disabled.
+
+Remove the silent input option from the shared provisioning reader.
+Retain the six-digit verifier, explicit operator authorization,
+atomic no-overwrite installation and existing rollback boundaries.
+
+The operator subsequently demonstrated successful production factor
+provisioning, ordinary OSMAP authentication and planned factor rotation.
+The provisioning self-test and 21 existing rotation regression tests
+passed on the isolated maintenance branch.
+
+Visible code entry requires an unrecorded private terminal. The exact
+cause of the original silent-input failure remains unknown. Synthetic
+pseudo-terminal regression coverage exercises accepted and rejected
+input without production access.
+
+This correction does not change the server authentication policy,
+credential store, recovery eligibility or replay protection.

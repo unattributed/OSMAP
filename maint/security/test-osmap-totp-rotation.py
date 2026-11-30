@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Isolated lifecycle state-machine tests; no SSH, accounts, or real secrets."""
 import hashlib
+import errno
+import pty
+import select
+import signal
+import time
 import os
 import grp
 import platform
@@ -172,6 +177,117 @@ test_uri=$(build_otpauth_uri alice@example.com "$test_secret")
                                 capture_output=True, text=True, timeout=5)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "")
+
+
+
+class EnrollmentTerminalTests(unittest.TestCase):
+    """Exercise the actual enrollment reader with synthetic TOTP data."""
+
+    def run_enrollment(self, code):
+        script = ROOT / "maint/live/osmap-provision-totp-over-ssh.sh"
+
+        harness = """
+source "$1"
+SECRET_FILE="$2/secret"
+URI_FILE="$2/uri"
+qrencode() { cat >/dev/null; }
+date() { printf '%s\\n' 1234567890; }
+show_and_verify_enrollment alice@example.com
+"""
+
+        with tempfile.TemporaryDirectory(
+            prefix="osmap-terminal-test-"
+        ) as root:
+            directory = Path(root)
+
+            # Public RFC 6238 reference material, not a real credential.
+            (directory / "secret").write_text(
+                "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\n"
+            )
+            (directory / "uri").write_text("synthetic\n")
+
+            pid, master = pty.fork()
+
+            if pid == 0:
+                os.execvp("bash", [
+                    "bash", "-c", harness, "test",
+                    str(script), root
+                ])
+
+            output = bytearray()
+            sent = False
+            status = None
+            deadline = time.monotonic() + 10
+
+            try:
+                while time.monotonic() < deadline:
+                    readable, _, _ = select.select(
+                        [master], [], [], 0.1
+                    )
+
+                    if not readable:
+                        continue
+
+                    try:
+                        chunk = os.read(master, 4096)
+                    except OSError as exc:
+                        if exc.errno == errno.EIO:
+                            break
+                        raise
+
+                    if not chunk:
+                        break
+
+                    output.extend(chunk)
+
+                    if (
+                        not sent
+                        and b"Current 6-digit TOTP code:" in output
+                    ):
+                        os.write(master, code.encode() + b"\n")
+                        sent = True
+
+                while time.monotonic() < deadline:
+                    finished, result = os.waitpid(pid, os.WNOHANG)
+                    if finished:
+                        status = result
+                        break
+                    time.sleep(0.05)
+
+                self.assertTrue(sent, "Enrollment prompt unavailable")
+                self.assertIsNotNone(status, "Enrollment timed out")
+
+                return (
+                    os.waitstatus_to_exitcode(status),
+                    bytes(output)
+                )
+
+            finally:
+                os.close(master)
+
+                if status is None:
+                    try:
+                        os.kill(pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    os.waitpid(pid, 0)
+
+    def test_visible_six_digit_terminal_input_is_accepted(self):
+        result, output = self.run_enrollment("005924")
+
+        self.assertEqual(result, 0)
+        self.assertIn(b"005924\r\n", output)
+        self.assertIn(b"TOTP_ENROLLMENT_VERIFICATION=PASS", output)
+        self.assertIn(b"production_mutation_attempted=false", output)
+
+    def test_invalid_terminal_input_is_refused(self):
+        result, output = self.run_enrollment("000000")
+
+        self.assertNotEqual(result, 0)
+        self.assertNotIn(b"TOTP_ENROLLMENT_VERIFICATION=PASS", output)
+        self.assertIn(
+            b"no production mutation was attempted", output
+        )
 
 
 class RemotePrimitiveTests(unittest.TestCase):
