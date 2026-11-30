@@ -398,7 +398,11 @@ show_and_verify_enrollment() {
         printf '%s\n' "Before any server mutation, enter a current code from the enrolled authenticator."
     } > /dev/tty
 
-    IFS= read -r -s -p "Current 6-digit TOTP code: " code < /dev/tty || return 1
+    # Silent input repeatedly failed during operator clipboard enrollment.
+    # Visible input passed production provisioning and planned rotation.
+    # Keep enrollment on an unrecorded private terminal. Never capture codes.
+    # Code verification remains mandatory before authorization or mutation.
+    IFS= read -r -p "Current 6-digit TOTP code: " code < /dev/tty || return 1
     printf '\n' > /dev/tty
 
     if verify_totp_code "${secret}" "${code}"; then

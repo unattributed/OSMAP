@@ -164,6 +164,20 @@ Do not:
 - save the secret or `otpauth://` URI under the repository;
 - include the reusable secret in an evidence archive.
 
+### Interactive code entry
+
+The six-digit enrollment verification code is visible during terminal
+input. This accommodates the clipboard input failure observed during
+production operator enrollment. The underlying silent-input failure
+mechanism has not been established.
+
+Use an unrecorded private terminal. Do not capture the displayed code,
+QR code, enrollment secret or terminal scrollback in operational evidence.
+
+The local verifier remains mandatory. Incorrect or malformed input
+refuses enrollment before authorization or production mutation.
+This input behaviour also applies to planned TOTP rotation.
+
 If enrollment verification fails, the tool exits before the remote install.
 
 ## Canonical Identity Rule
