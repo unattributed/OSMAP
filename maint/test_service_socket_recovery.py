@@ -62,6 +62,31 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(recovery.recover(self.path, self.uid, prefixes, self.stopped, modes=modes), "recovered")
         self.assertFalse(self.path.exists())
 
+    def test_admin_mappings_recover_only_abandoned_fixed_sockets(self):
+        for service, owner, path, command, mode in (
+            ("osmap_admin_service", "_osmapas", "/var/run/osmap-admin-service/service.sock",
+             "/usr/local/bin/osmap-admin service /etc/osmap/admin-service.json", 0o660),
+            ("osmap_admin_web", "www", "/var/www/run/osmap-admin/web.sock",
+             "/usr/local/bin/osmap-admin web /etc/osmap/admin-web.json", 0o600),
+        ):
+            with self.subTest(service=service):
+                self.assertEqual(recovery.SERVICES[service], (owner, path, (command,), (mode,)))
+                self.stale()
+                self.path.chmod(mode)
+                self.assertEqual(recovery.recover(self.path, self.uid, (command,), self.stopped,
+                                                  modes=(mode,)), "recovered")
+                self.assertFalse(self.path.exists())
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+                    listener.bind(str(self.path))
+                    self.path.chmod(mode)
+                    listener.listen(1)
+                    before = recovery.identity(self.path.lstat())
+                    with self.assertRaises(recovery.Refused):
+                        recovery.recover(self.path, self.uid, (command,), self.stopped,
+                                         modes=(mode,))
+                    self.assertEqual(recovery.identity(self.path.lstat()), before)
+                self.path.unlink()
+
     def test_observed_relay_0700_recovers_and_other_modes_refuse(self):
         self.stale(); self.path.chmod(0o700)
         modes = recovery.SERVICES["osmap_auth_relay"][3]

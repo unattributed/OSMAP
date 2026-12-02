@@ -24,7 +24,7 @@
     "This slice does not claim broad public release readiness.",
     "This slice does not change production deployment state."
   ],
-  "generated_at_utc": "2026-11-27T08:17:25Z",
+  "generated_at_utc": "2026-12-02T19:05:07Z",
   "purpose": "Targeted fail-closed remediation register for Rust assumption handling after the Slice 4 audit.",
   "refined_current": {
     "by_classification": {
@@ -36,7 +36,7 @@
       "medium": 3
     },
     "high_relevance_top_files": {},
-    "inventory_sha256": "fd2307ab08e46abceaa2ff941237224a1e3888ffd07995e89025bd3be758df56",
+    "inventory_sha256": "de759ed1af4254c6d3aa8b1047cd99aaa17f4424f441c56b30fb7795031e2855",
     "total_count": 13820
   },
   "required_followups": [

@@ -11,6 +11,23 @@ use std::time::Instant;
 #[derive(Debug, Copy, Clone)]
 pub(crate) struct Unavailable;
 pub(crate) type Identity = [u64; 5];
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) enum RecheckReason {
+    Deadline,
+    Descriptor,
+    Identity,
+    Path,
+    Name,
+    Unseen,
+    Policy,
+    Owner,
+    Encoding,
+}
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) struct RecheckFailure {
+    pub(crate) reason: RecheckReason,
+    pub(crate) witness_index: usize,
+}
 fn identity(m: &fs::Metadata) -> Identity {
     [
         m.dev(),
@@ -137,21 +154,34 @@ impl Custody {
         )
     }
     pub(crate) fn recheck(&self, deadline: Instant) -> Result<(), Unavailable> {
-        for (path, witness) in &self.parents {
+        self.recheck_diagnostic(deadline).map_err(|_| Unavailable)
+    }
+    pub(crate) fn recheck_diagnostic(&self, deadline: Instant) -> Result<(), RecheckFailure> {
+        for (witness_index, (path, witness)) in self.parents.iter().enumerate() {
+            let failed = |reason| RecheckFailure {
+                reason,
+                witness_index,
+            };
             if Instant::now() >= deadline {
-                return Err(Unavailable);
+                return Err(failed(RecheckReason::Deadline));
             }
-            let current = witness.descriptor.metadata().map_err(|_| Unavailable)?;
+            let current = witness
+                .descriptor
+                .metadata()
+                .map_err(|_| failed(RecheckReason::Descriptor))?;
             // Capture validated the directory policy. Full identity includes
             // mode/type, UID and GID, so any policy change still refuses.
             if identity(&current) != witness.identity {
-                return Err(Unavailable);
+                return Err(failed(RecheckReason::Identity));
             }
             if !self.sealed.load(Ordering::Acquire)
-                && identity(&fs::symlink_metadata(path).map_err(|_| Unavailable)?)
+                && identity(&fs::symlink_metadata(path).map_err(|_| failed(RecheckReason::Path))?)
                     != witness.identity
             {
-                return Err(Unavailable);
+                return Err(failed(RecheckReason::Name));
+            }
+            if Instant::now() >= deadline {
+                return Err(failed(RecheckReason::Deadline));
             }
         }
         Ok(())
@@ -205,30 +235,46 @@ pub(crate) fn ancestors(
     extra_owner: Option<u32>,
     deadline: Instant,
 ) -> Result<Vec<(String, Identity)>, Unavailable> {
+    ancestors_with_reason(path, extra_owner, deadline).map_err(|_| Unavailable)
+}
+pub(crate) fn ancestors_with_reason(
+    path: &str,
+    extra_owner: Option<u32>,
+    deadline: Instant,
+) -> Result<Vec<(String, Identity)>, RecheckReason> {
     let cache = CUSTODY.get();
     let sealed = cache.is_some_and(|v| v.sealed.load(Ordering::Acquire));
     let mut result = Vec::new();
     for parent in Path::new(path).ancestors().skip(1) {
         if Instant::now() >= deadline {
-            return Err(Unavailable);
+            return Err(RecheckReason::Deadline);
         }
         let info = if sealed {
             let witness = cache
                 .and_then(|v| v.parents.get(parent))
-                .ok_or(Unavailable)?;
-            let m = witness.descriptor.metadata().map_err(|_| Unavailable)?;
+                .ok_or(RecheckReason::Unseen)?;
+            let m = witness
+                .descriptor
+                .metadata()
+                .map_err(|_| RecheckReason::Descriptor)?;
             if identity(&m) != witness.identity {
-                return Err(Unavailable);
+                return Err(RecheckReason::Identity);
             }
             m
         } else {
-            fs::symlink_metadata(parent).map_err(|_| Unavailable)?
+            fs::symlink_metadata(parent).map_err(|_| RecheckReason::Path)?
         };
-        directory(&info)?;
+        directory(&info).map_err(|_| RecheckReason::Policy)?;
         if info.uid() != 0 && Some(info.uid()) != extra_owner {
-            return Err(Unavailable);
+            return Err(RecheckReason::Owner);
         }
-        result.push((parent.to_str().ok_or(Unavailable)?.into(), identity(&info)));
+        result.push((
+            parent.to_str().ok_or(RecheckReason::Encoding)?.into(),
+            identity(&info),
+        ));
+        if Instant::now() >= deadline {
+            return Err(RecheckReason::Deadline);
+        }
     }
     Ok(result)
 }
@@ -237,23 +283,39 @@ pub(crate) fn directory_metadata(
     owner: u32,
     deadline: Instant,
 ) -> Result<fs::Metadata, Unavailable> {
+    directory_metadata_with_reason(path, owner, deadline).map_err(|_| Unavailable)
+}
+pub(crate) fn directory_metadata_with_reason(
+    path: &str,
+    owner: u32,
+    deadline: Instant,
+) -> Result<fs::Metadata, RecheckReason> {
     if Instant::now() >= deadline {
-        return Err(Unavailable);
+        return Err(RecheckReason::Deadline);
     }
     let info = match CUSTODY.get().filter(|v| v.sealed.load(Ordering::Acquire)) {
         Some(cache) => {
-            let witness = cache.parents.get(Path::new(path)).ok_or(Unavailable)?;
-            let info = witness.descriptor.metadata().map_err(|_| Unavailable)?;
+            let witness = cache
+                .parents
+                .get(Path::new(path))
+                .ok_or(RecheckReason::Unseen)?;
+            let info = witness
+                .descriptor
+                .metadata()
+                .map_err(|_| RecheckReason::Descriptor)?;
             if identity(&info) != witness.identity {
-                return Err(Unavailable);
+                return Err(RecheckReason::Identity);
             }
             info
         }
-        None => fs::symlink_metadata(path).map_err(|_| Unavailable)?,
+        None => fs::symlink_metadata(path).map_err(|_| RecheckReason::Path)?,
     };
-    directory(&info)?;
+    directory(&info).map_err(|_| RecheckReason::Policy)?;
     if info.uid() != owner {
-        return Err(Unavailable);
+        return Err(RecheckReason::Owner);
+    }
+    if Instant::now() >= deadline {
+        return Err(RecheckReason::Deadline);
     }
     Ok(info)
 }
@@ -288,15 +350,39 @@ mod ancestor_metadata_tests {
             .collect(),
             sealed: AtomicBool::new(false),
         };
+        assert!(custody
+            .recheck_diagnostic(Instant::now() + std::time::Duration::from_secs(1))
+            .is_ok());
+        assert_eq!(
+            custody
+                .recheck_diagnostic(Instant::now())
+                .unwrap_err()
+                .reason,
+            RecheckReason::Deadline
+        );
         let moved = root.join("retained");
         fs::rename(&path, &moved).unwrap();
         assert!(!path.exists());
+        assert_eq!(
+            custody
+                .recheck_diagnostic(Instant::now() + std::time::Duration::from_secs(1))
+                .unwrap_err()
+                .reason,
+            RecheckReason::Path
+        );
         assert_eq!(identity(&custody.ancestor_metadata(&path).unwrap()), before);
         assert_eq!(
             custody.ancestor_metadata(&moved).unwrap_err().kind(),
             std::io::ErrorKind::NotFound
         );
         fs::set_permissions(&moved, fs::Permissions::from_mode(0o770)).unwrap();
+        assert_eq!(
+            custody
+                .recheck_diagnostic(Instant::now() + std::time::Duration::from_secs(1))
+                .unwrap_err()
+                .reason,
+            RecheckReason::Identity
+        );
         assert_eq!(
             custody.ancestor_metadata(&path).unwrap_err().kind(),
             std::io::ErrorKind::InvalidData

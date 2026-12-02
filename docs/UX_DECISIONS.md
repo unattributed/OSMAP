@@ -868,3 +868,32 @@ owner to the ordinary Move control rather than repeating training.
 The selection limit remains ten. No wildcard operation, implicit expunge,
 automatic training from the contents of Junk, lowering of Bayes thresholds,
 new folder creation, or use of owner mail as a qualification fixture follows.
+
+## OSMAP service availability correction — 2026-12-02
+
+The observable outcome is that one transient parent-witness deadline does
+not permanently take down the native account-password service, and concurrent
+starts of the OpenPGP inventory or public-admin helper cannot remove a live
+listener. A real custody identity change must still stop the service with a
+bounded, source-owned diagnostic. The browser launcher must record an
+unsolicited signal exit as a failure. Public mail configuration and services,
+account data, credentials and factors are outside this correction.
+
+The source baseline is `5ea7e06` on `origin/main`. `/root` owns source
+integration, Git and host actions; an independent reviewer checks the changed
+custody and service-launch paths. The installed prerequisites are the actual
+OpenBSD `rc.subr`, protected account runtime directories, helper process/socket
+identities and the two hosts' current service configuration. Their observed
+versions are evidence, not admission predicates. Earlier operation duration
+and cost were not measured and remain UNKNOWN.
+
+The smallest source checks are the custody failure-class regression, a forced
+two-start OpenPGP listener race, the browser-launcher exit discriminator and
+the normal developer gate. Expected results are one complete parent-witness
+retry only after a deadline, a separate bounded protected-file check, refusal
+on identity or descriptor change, preservation of the winning listener, and
+accurate exit classification. Native OpenBSD
+and installed functional checks remain separate and NOT RUN for this candidate.
+Two failures at one functional boundary stop further retries for combined
+reassessment; uncertain resources stay under existing exact-owned recovery.
+Source checks do not establish product or host qualification.

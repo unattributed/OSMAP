@@ -286,9 +286,32 @@ impl ParentPlan {
             .as_ref()
             .is_some_and(|seal| !seal.is_current_process())
         {
+            eprintln!("account_password_service stage=parent_custody check=Process");
             return Err(Unavailable);
         }
-        self.custody.recheck(deadline)?;
+        match self.custody.recheck_diagnostic(deadline) {
+            Ok(()) => {}
+            Err(first) => {
+                // A missed 500 ms observation is not evidence of changed custody.
+                // Repeat the complete witness check once, with a fixed bound.
+                // All other failures preserve the original fail-closed result.
+                if first.reason != crate::account_password_custody::RecheckReason::Deadline {
+                    eprintln!(
+                        "account_password_service stage=parent_custody check={:?} witness_index={}",
+                        first.reason, first.witness_index
+                    );
+                    return Err(Unavailable);
+                }
+                let retry_deadline = Instant::now() + std::time::Duration::from_secs(2);
+                if let Err(second) = self.custody.recheck_diagnostic(retry_deadline) {
+                    eprintln!(
+                        "account_password_service stage=parent_custody check=Deadline witness_index={} retry_check={:?} retry_witness_index={}",
+                        first.witness_index, second.reason, second.witness_index
+                    );
+                    return Err(Unavailable);
+                }
+            }
+        }
         if self.legacy_metadata {
             crate::account_password_native::verify_metadata_graph(deadline)
                 .map_err(|_| Unavailable)?;
