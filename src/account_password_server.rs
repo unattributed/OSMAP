@@ -239,16 +239,36 @@ impl OperatorFiles {
         Ok(value)
     }
     fn recheck(&self, deadline: Instant) -> Result<(), Error> {
-        crate::account_password_custody::ancestors(ROOT, None, deadline).map_err(unavailable)?;
-        let root = crate::account_password_custody::directory_metadata(ROOT, 0, deadline)
-            .map_err(unavailable)?;
+        crate::account_password_custody::ancestors_with_reason(ROOT, None, deadline).map_err(|reason| {
+            eprintln!("account_password_service stage=service_files check=ancestors reason={reason:?}");
+            Error::Unavailable
+        })?;
+        let root = crate::account_password_custody::directory_metadata_with_reason(ROOT, 0, deadline)
+            .map_err(|reason| {
+                eprintln!("account_password_service stage=service_files check=root_metadata reason={reason:?}");
+                Error::Unavailable
+            })?;
         if root.mode() & 0o077 != 0 || identity(&root) != self.root {
+            eprintln!(
+                "account_password_service stage=service_files check=root_identity result=changed"
+            );
             return Err(Error::Unavailable);
         }
-        for (name, expected) in FILES.iter().zip(&self.captured) {
-            if identity(&fs::symlink_metadata(Path::new(ROOT).join(name)).map_err(unavailable)?)
-                != *expected
-            {
+        for (file_index, (name, expected)) in FILES.iter().zip(&self.captured).enumerate() {
+            if Instant::now() >= deadline {
+                eprintln!("account_password_service stage=service_files check=file_metadata file_index={file_index} reason=Deadline");
+                return Err(Error::Unavailable);
+            }
+            let metadata = fs::symlink_metadata(Path::new(ROOT).join(name)).map_err(|error| {
+                eprintln!("account_password_service stage=service_files check=file_metadata file_index={file_index} reason=Path");
+                unavailable(error)
+            })?;
+            if identity(&metadata) != *expected {
+                eprintln!("account_password_service stage=service_files check=file_identity file_index={file_index} result=changed");
+                return Err(Error::Unavailable);
+            }
+            if Instant::now() >= deadline {
+                eprintln!("account_password_service stage=service_files check=file_metadata file_index={file_index} reason=Deadline");
                 return Err(Error::Unavailable);
             }
         }
@@ -421,15 +441,16 @@ fn serve(
                 if crate::account_password_process::execution_quarantined() {
                     return Err(Error::CleanupUnconfirmed);
                 }
-                let custody_deadline = Instant::now() + Duration::from_millis(500);
                 loop_custody(
-                    parent_plan.recheck(custody_deadline).map_err(unavailable),
+                    parent_plan
+                        .recheck(Instant::now() + Duration::from_millis(500))
+                        .map_err(unavailable),
                     Op::ParentActivate,
                     stop,
                     None,
                 )?;
                 loop_custody(
-                    files.recheck(custody_deadline),
+                    files.recheck(Instant::now() + Duration::from_secs(2)),
                     Op::ServiceFiles,
                     stop,
                     None,
