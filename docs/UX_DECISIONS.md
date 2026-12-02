@@ -897,3 +897,43 @@ and installed functional checks remain separate and NOT RUN for this candidate.
 Two failures at one functional boundary stop further retries for combined
 reassessment; uncertain resources stay under existing exact-owned recovery.
 Source checks do not establish product or host qualification.
+
+### Native OpenBSD test stop and reassessment — 2026-12-02
+
+The signed source candidate is `509eb7ae` (draft PR #114). Its normal
+`make security-check`, pre-commit and pre-push gates passed. The obsd1
+OpenBSD Python socket-recovery, forced listener-race and browser-launcher
+checks passed; the same focused checks passed on Toronto. No installed
+service artifact changed.
+
+Two obsd1 attempts to compile the narrow Rust custody test failed in `rustc`
+with allocation errors before the test could run. The second used one job,
+disabled incremental compilation and debug data. Both failures are at the
+same native lib-test compile boundary; further compile retries are stopped.
+The shell's soft data limit was 1,572,864 KiB, with a 134,217,728 KiB hard
+limit; physical memory was 16,450,846,720 bytes. Independent reassessment
+identified the inherited per-process data limit as the strongest supported
+cause, without claiming the unobserved peak allocation or an inadequate
+host-memory floor. The first two runs' exact elapsed time and cumulative cost
+were not retained and remain UNKNOWN.
+
+The next proposed action is one non-root obsd1 test in a fresh shell with only
+its soft data limit raised to 4,194,304 KiB, read back before dispatch. Use
+one Cargo job, no incremental build or debug data, a ten-minute outer timeout,
+bounded compiler diagnostics, and OSMAP service checks before and after. The
+operator authorized exactly this one additional test after the two-failure
+stop and independent reassessment; the original work order lacked a finite
+native-build allowance, and the two failed attempts remain counted. Failure
+stops further retries. Installation and functional acceptance remain NOT RUN.
+
+The authorized third attempt passed on obsd1 at source `509eb7ae`: one native
+custody test ran and passed with the 4,194,304 KiB shell-local soft data limit,
+one Cargo job, incremental compilation and debug data disabled. Actual elapsed
+time was 126 seconds; the compiler/test process exited zero and all six checked
+OSMAP services passed post-test rcctl checks. The private log was copied to the
+owner-only sprint evidence root and read back at SHA-256
+`1c7f87fa655b51aea450d09b05878fcaf4fa79e2e5e7f2022077d56d3eb912a8`;
+its receipt read back at SHA-256
+`2520f9cb8b80619ba7b128f6167bfade4a5846e9676d24bc163216b60923bcb1`.
+This checks the native custody regression but does not qualify the installed
+sealed service, a password-change journey, or Toronto binary deployment.
