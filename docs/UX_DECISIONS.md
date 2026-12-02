@@ -937,3 +937,46 @@ its receipt read back at SHA-256
 `2520f9cb8b80619ba7b128f6167bfade4a5846e9676d24bc163216b60923bcb1`.
 This checks the native custody regression but does not qualify the installed
 sealed service, a password-change journey, or Toronto binary deployment.
+
+### Staged service rollout work order — 2026-12-02
+
+The operator authorized a staged obsd1-first, Toronto-second rollout. The
+observable outcome is that the reviewed account-password, browser launcher,
+OpenPGP listener wrappers, socket recovery helper, and Toronto Admin rc entries
+are installed from one pinned signed source and the affected OSMAP services
+start, stay available through bounded checks, and preserve public mail service
+operation. No mail configuration, account data or factor changes are in scope.
+Source publication and a native unit test alone do not satisfy this outcome.
+
+Before installation, pin current installed hashes, owners and modes; build the
+OpenBSD account-password executable once from the exact source; check the
+generated wrapper through the actual recovery consumer on OpenBSD; and test
+the existing installer's admission and rollback path against each target's
+actual custody. The installer previously admitted only Toronto; this work
+order adds exact obsd1 hostname admission with a real staged-artifact success
+and rollback regression. Verify that change on the installed target before
+any password binary replacement. Use exact-owned backups and readback hashes,
+then stop/start only the affected OSMAP services in dependency order. Minimum
+post-install checks are rcctl process and socket state, fixed diagnostics,
+browser login-page HTTPS, Admin loopback availability on Toronto, the
+read-only installed account-epoch readiness check, and an operator-controlled
+password-plus-TOTP login before functional acceptance. Password change and
+other account mutations remain outside this rollout and unqualified by it.
+
+`/root` owns the single host/Git queue; an independent reviewer checks source
+and installer changes. The finite allowance is one bounded candidate build on
+obsd1 and one controlled installation/rollback attempt per host, with a stop
+on any unknown artifact, refused prerequisite, failed service health or first
+functional failure. The two prior native compile failures and one passing
+revised test remain counted as separate evidence; their earlier elapsed cost
+is UNKNOWN. No automatic retry or expansion to public mail services follows.
+
+The one obsd1 release build from source `509eb7ae` passed in 292 seconds.
+The resulting OpenBSD binary SHA-256 is
+`72c14c63a549374b22993e4b119f1f1601cb2a65c10b978aa7661b12477486f1`;
+its private build receipt read back at SHA-256
+`68c421ab56167524e42725e2693b02c47840661996d93a1ba20b02d62d9c8527`.
+The copied single-link candidate and receipt hashes match on obsd1 and
+Toronto. This is source/build evidence only; no installed artifact or service
+has been changed by this step. The exact stage dispatcher must pass
+`--check-only` on each host before creating the root-owned installer stage.
