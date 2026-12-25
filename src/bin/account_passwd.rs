@@ -4,6 +4,12 @@ fn main() -> std::process::ExitCode {
         && std::env::args_os().nth(1).as_deref()
             == Some(std::ffi::OsStr::new("--startup-metadata-diagnostic"));
     let result = if std::env::args_os().len() == 1 || metadata_diagnostic {
+        if !metadata_diagnostic
+            && std::env::var_os("OSMAP_ACCOUNT_DIAGNOSTICS").as_deref()
+                == Some(std::ffi::OsStr::new("1"))
+        {
+            osmap::account_password_server::diagnostics::start();
+        }
         osmap::openbsd::AccountAdmissionSignals::install()
             .map_err(|error| {
                 osmap::account_password_fstat::report_signal_setup_failure(&error);
@@ -31,7 +37,11 @@ fn main() -> std::process::ExitCode {
     if result.is_ok() {
         std::process::ExitCode::SUCCESS
     } else {
-        eprintln!("Account password service unavailable.");
+        use std::io::Write;
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "Account password service unavailable."
+        );
         std::process::ExitCode::FAILURE
     }
 }

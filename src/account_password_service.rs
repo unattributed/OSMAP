@@ -108,6 +108,18 @@ fn write_transaction_diagnostic(
         Err(Error::Expired) => "expired",
         Err(Error::Unavailable) => "unavailable",
     };
+    use crate::account_password_server::diagnostics::{enabled, event, record};
+    if enabled() {
+        record(
+            event(
+                crate::config::LogLevel::Warn,
+                "transaction_failed",
+                "Password transaction did not complete normally",
+            )
+            .with_field("stage", phase.tag())
+            .with_field("outcome", outcome),
+        );
+    }
     // The old native scalars are progress observations, not inferred causes.
     // Omit irrelevant/stale command observations on non-backend phases.
     let [stage, errno, status, stdout, stderr, sql_code] = if phase.backend() {

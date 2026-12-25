@@ -27,6 +27,7 @@ pub(crate) enum RecheckReason {
 pub(crate) struct RecheckFailure {
     pub(crate) reason: RecheckReason,
     pub(crate) witness_index: usize,
+    pub(crate) changed: Option<&'static str>,
 }
 fn identity(m: &fs::Metadata) -> Identity {
     [
@@ -161,6 +162,7 @@ impl Custody {
             let failed = |reason| RecheckFailure {
                 reason,
                 witness_index,
+                changed: None,
             };
             if Instant::now() >= deadline {
                 return Err(failed(RecheckReason::Deadline));
@@ -171,8 +173,16 @@ impl Custody {
                 .map_err(|_| failed(RecheckReason::Descriptor))?;
             // Capture validated the directory policy. Full identity includes
             // mode/type, UID and GID, so any policy change still refuses.
-            if identity(&current) != witness.identity {
-                return Err(failed(RecheckReason::Identity));
+            let observed = identity(&current);
+            if observed != witness.identity {
+                let changed = ["device", "inode", "owner", "group", "mode"]
+                    .into_iter()
+                    .zip(observed.into_iter().zip(witness.identity))
+                    .find_map(|(field, (actual, expected))| (actual != expected).then_some(field));
+                return Err(RecheckFailure {
+                    changed,
+                    ..failed(RecheckReason::Identity)
+                });
             }
             if !self.sealed.load(Ordering::Acquire)
                 && identity(&fs::symlink_metadata(path).map_err(|_| failed(RecheckReason::Path))?)
@@ -376,13 +386,11 @@ mod ancestor_metadata_tests {
             std::io::ErrorKind::NotFound
         );
         fs::set_permissions(&moved, fs::Permissions::from_mode(0o770)).unwrap();
-        assert_eq!(
-            custody
-                .recheck_diagnostic(Instant::now() + std::time::Duration::from_secs(1))
-                .unwrap_err()
-                .reason,
-            RecheckReason::Identity
-        );
+        let failure = custody
+            .recheck_diagnostic(Instant::now() + std::time::Duration::from_secs(1))
+            .unwrap_err();
+        assert_eq!(failure.reason, RecheckReason::Identity);
+        assert_eq!(failure.changed, Some("mode"));
         assert_eq!(
             custody.ancestor_metadata(&path).unwrap_err().kind(),
             std::io::ErrorKind::InvalidData

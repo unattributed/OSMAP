@@ -1,8 +1,11 @@
 //! Closed parent plan for the fixed Rust password service. No caller paths,
 //! recursive root/etc visibility, or synthetic confinement-success flag.
-use crate::account_password_custody::{Custody, Unavailable};
+use crate::account_password_custody::{Custody, RecheckFailure, Unavailable};
+use crate::account_password_server::diagnostics::{event, failure, record};
+use crate::config::LogLevel;
 use std::collections::BTreeMap;
 use std::ffi::{CStr, CString};
+use std::io::Write;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -14,6 +17,26 @@ pub(crate) const STOCK_PARENT_EXEC_PROMISES: &str =
     "stdio rpath wpath cpath fattr flock unix proc exec prot_exec id getpw ps tty error";
 fn access_promises() -> String {
     format!("{STOCK_PARENT_PROMISES} inet chown")
+}
+
+fn parent_failure(
+    first: RecheckFailure,
+    retry: Option<RecheckFailure>,
+) -> crate::logging::LogEvent {
+    let mut entry = failure("parent_custody", "directory")
+        .with_field("reason", format!("{:?}", first.reason))
+        .with_field("witness_index", first.witness_index.to_string())
+        .with_field("budget_ms", "500");
+    if let Some(second) = retry {
+        entry = entry
+            .with_field("retry_reason", format!("{:?}", second.reason))
+            .with_field("retry_witness_index", second.witness_index.to_string())
+            .with_field("retry_budget_ms", "2000");
+    }
+    if let Some(field) = retry.unwrap_or(first).changed {
+        entry = entry.with_field("first_changed", field);
+    }
+    entry
 }
 
 pub(crate) struct ParentPlan {
@@ -286,7 +309,11 @@ impl ParentPlan {
             .as_ref()
             .is_some_and(|seal| !seal.is_current_process())
         {
-            eprintln!("account_password_service stage=parent_custody check=Process");
+            record(failure("parent_custody", "process"));
+            let _ = writeln!(
+                std::io::stderr().lock(),
+                "account_password_service stage=parent_custody check=Process"
+            );
             return Err(Unavailable);
         }
         match self.custody.recheck_diagnostic(deadline) {
@@ -296,7 +323,9 @@ impl ParentPlan {
                 // Repeat the complete witness check once, with a fixed bound.
                 // All other failures preserve the original fail-closed result.
                 if first.reason != crate::account_password_custody::RecheckReason::Deadline {
-                    eprintln!(
+                    record(parent_failure(first, None));
+                    let _ =
+                        writeln!(std::io::stderr().lock(),
                         "account_password_service stage=parent_custody check={:?} witness_index={}",
                         first.reason, first.witness_index
                     );
@@ -304,12 +333,25 @@ impl ParentPlan {
                 }
                 let retry_deadline = Instant::now() + std::time::Duration::from_secs(2);
                 if let Err(second) = self.custody.recheck_diagnostic(retry_deadline) {
-                    eprintln!(
+                    record(parent_failure(first, Some(second)));
+                    let _ = writeln!(std::io::stderr().lock(),
                         "account_password_service stage=parent_custody check=Deadline witness_index={} retry_check={:?} retry_witness_index={}",
                         first.witness_index, second.reason, second.witness_index
                     );
                     return Err(Unavailable);
                 }
+                record(
+                    event(
+                        LogLevel::Warn,
+                        "retry_recovered",
+                        "Directory verification passed on retry",
+                    )
+                    .with_field("stage", "parent_custody")
+                    .with_field("reason", "Deadline")
+                    .with_field("witness_index", first.witness_index.to_string())
+                    .with_field("budget_ms", "500")
+                    .with_field("retry_budget_ms", "2000"),
+                );
             }
         }
         if self.legacy_metadata {
@@ -328,5 +370,45 @@ impl ParentPlan {
         self.custody.activate(&seal)?;
         self.seal = Some(seal);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod diagnostic_tests {
+    use super::*;
+    use crate::account_password_custody::RecheckReason;
+    use crate::config::LogFormat;
+    use crate::logging::Logger;
+
+    #[test]
+    fn parent_event_keeps_first_failure_separate_from_retry() {
+        let first = RecheckFailure {
+            reason: RecheckReason::Deadline,
+            witness_index: 3,
+            changed: None,
+        };
+        let second = RecheckFailure {
+            reason: RecheckReason::Identity,
+            witness_index: 8,
+            changed: Some("mode"),
+        };
+        let logger = Logger::new(LogFormat::Text, LogLevel::Info);
+        let line = logger.render_with_timestamp(&parent_failure(first, Some(second)), 0);
+        for field in [
+            "ts=\"1970-01-01T00:00:00Z\"",
+            "ts_unix=0",
+            "action=check_failed",
+            "service=\"osmap_account_password\"",
+            "reason=\"Deadline\"",
+            "witness_index=\"3\"",
+            "retry_reason=\"Identity\"",
+            "retry_witness_index=\"8\"",
+            "first_changed=\"mode\"",
+        ] {
+            assert!(line.split_whitespace().any(|part| part == field));
+        }
+        assert!(!line.contains(['/', '\n', '\r']));
+        let single = logger.render(&parent_failure(second, None));
+        assert!(!single.contains("retry"));
     }
 }
