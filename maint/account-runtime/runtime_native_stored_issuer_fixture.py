@@ -312,8 +312,9 @@ def run():
             except Exception:result=2
         encoded=json.dumps(metrics,sort_keys=True,separators=(',',':')).encode('ascii')+b'\n'
         if len(encoded)>1024:
-            return 2
-        os.write(2,encoded)
+            result=2
+        else:
+            os.write(2,encoded)
     return result
 
 

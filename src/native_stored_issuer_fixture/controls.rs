@@ -401,6 +401,9 @@ fn actual_owned_bootstrap_socketpair_frames_and_current_identity() {
 fn nonstream_and_named_bootstrap_descriptors_refuse_before_wire() {
     use std::os::fd::IntoRawFd;
     let (owned, peer) = std::os::unix::net::UnixDatagram::pair().unwrap();
+    // Keep the sender alive until we verify the empty queue. Closing the
+    // last descriptor can itself cause ECONNRESET on OpenBSD.
+    let _keep_open = owned.try_clone().unwrap();
     assert!(matches!(
         BootstrapControl::owned(
             crate::openbsd::fixture_owned_unix_stream(owned.into_raw_fd()).unwrap(),

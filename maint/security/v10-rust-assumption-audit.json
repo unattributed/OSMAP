@@ -9854,7 +9854,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 338
+      "line": 341
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9862,7 +9862,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 339
+      "line": 346
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9870,7 +9870,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 344
+      "line": 347
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9878,7 +9878,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 345
+      "line": 356
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9886,7 +9886,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 354
+      "line": 360
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9894,7 +9894,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 358
+      "line": 361
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9902,7 +9902,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 359
+      "line": 368
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9910,7 +9910,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 366
+      "line": 381
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9918,7 +9918,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 379
+      "line": 386
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9926,7 +9926,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 384
+      "line": 409
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9934,7 +9934,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 407
+      "line": 410
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9942,7 +9942,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 408
+      "line": 414
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9950,7 +9950,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 412
+      "line": 417
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9958,23 +9958,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 415
-    },
-    {
-      "classification": "test_or_fixture_assumption",
-      "disposition": "accepted_test_or_fixture_assumption",
-      "fail_closed_relevance": "low",
-      "file": "src/account_password_connection_tests.rs",
-      "kind": "unwrap_call",
-      "line": 420
-    },
-    {
-      "classification": "test_or_fixture_assumption",
-      "disposition": "accepted_test_or_fixture_assumption",
-      "fail_closed_relevance": "low",
-      "file": "src/account_password_connection_tests.rs",
-      "kind": "unwrap_call",
-      "line": 426
+      "line": 422
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9990,7 +9974,7 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 429
+      "line": 430
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -9998,7 +9982,15 @@
       "fail_closed_relevance": "low",
       "file": "src/account_password_connection_tests.rs",
       "kind": "unwrap_call",
-      "line": 430
+      "line": 431
+    },
+    {
+      "classification": "test_or_fixture_assumption",
+      "disposition": "accepted_test_or_fixture_assumption",
+      "fail_closed_relevance": "low",
+      "file": "src/account_password_connection_tests.rs",
+      "kind": "unwrap_call",
+      "line": 432
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18046,7 +18038,7 @@
       "fail_closed_relevance": "medium",
       "file": "src/auth.rs",
       "kind": "unwrap_call",
-      "line": 534
+      "line": 268
     },
     {
       "classification": "startup_or_global_invariant",
@@ -18054,7 +18046,15 @@
       "fail_closed_relevance": "medium",
       "file": "src/auth.rs",
       "kind": "unwrap_call",
-      "line": 686
+      "line": 548
+    },
+    {
+      "classification": "startup_or_global_invariant",
+      "disposition": "document_or_convert_to_explicit_startup_error",
+      "fail_closed_relevance": "medium",
+      "file": "src/auth.rs",
+      "kind": "unwrap_call",
+      "line": 700
     },
     {
       "classification": "panic_path_assumption",
@@ -18062,7 +18062,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "panic_macro",
-      "line": 2099
+      "line": 2113
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18070,7 +18070,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "unwrap_call",
-      "line": 2139
+      "line": 2153
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18078,7 +18078,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2322
+      "line": 2336
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18086,7 +18086,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2347
+      "line": 2361
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18094,7 +18094,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2357
+      "line": 2371
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18102,7 +18102,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "unwrap_call",
-      "line": 2367
+      "line": 2381
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18110,7 +18110,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2563
+      "line": 2577
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18118,7 +18118,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2580
+      "line": 2594
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18126,7 +18126,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2623
+      "line": 2637
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18134,7 +18134,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2694
+      "line": 2708
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18142,7 +18142,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2704
+      "line": 2718
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18150,7 +18150,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2835
+      "line": 2849
     },
     {
       "classification": "production_adjacent_assumption",
@@ -18158,7 +18158,7 @@
       "fail_closed_relevance": "high",
       "file": "src/auth.rs",
       "kind": "expect_call",
-      "line": 2839
+      "line": 2853
     },
     {
       "classification": "production_adjacent_assumption",
@@ -85390,7 +85390,7 @@
       "fail_closed_relevance": "low",
       "file": "src/native_stored_issuer_fixture/controls.rs",
       "kind": "unwrap_call",
-      "line": 410
+      "line": 409
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -85398,7 +85398,7 @@
       "fail_closed_relevance": "low",
       "file": "src/native_stored_issuer_fixture/controls.rs",
       "kind": "unwrap_call",
-      "line": 417
+      "line": 413
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -85406,7 +85406,7 @@
       "fail_closed_relevance": "low",
       "file": "src/native_stored_issuer_fixture/controls.rs",
       "kind": "unwrap_call",
-      "line": 418
+      "line": 420
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -85414,7 +85414,7 @@
       "fail_closed_relevance": "low",
       "file": "src/native_stored_issuer_fixture/controls.rs",
       "kind": "unwrap_call",
-      "line": 423
+      "line": 421
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -85422,7 +85422,15 @@
       "fail_closed_relevance": "low",
       "file": "src/native_stored_issuer_fixture/controls.rs",
       "kind": "unwrap_call",
-      "line": 424
+      "line": 426
+    },
+    {
+      "classification": "test_or_fixture_assumption",
+      "disposition": "accepted_test_or_fixture_assumption",
+      "fail_closed_relevance": "low",
+      "file": "src/native_stored_issuer_fixture/controls.rs",
+      "kind": "unwrap_call",
+      "line": 427
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -87094,7 +87102,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3654
+      "line": 3669
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87102,7 +87110,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3660
+      "line": 3675
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87110,55 +87118,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3683
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 3684
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 3685
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 3693
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 3695
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 3696
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 3697
+      "line": 3698
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87174,7 +87134,15 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3709
+      "line": 3700
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 3708
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87198,7 +87166,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3713
+      "line": 3712
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87206,7 +87174,23 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3717
+      "line": 3714
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 3724
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 3725
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87222,7 +87206,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3727
+      "line": 3728
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87230,7 +87214,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3735
+      "line": 3732
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87238,7 +87222,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3736
+      "line": 3741
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87246,7 +87230,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3866
+      "line": 3742
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87254,7 +87238,31 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3880
+      "line": 3750
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 3751
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 3881
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 3895
     },
     {
       "classification": "startup_or_global_invariant",
@@ -87262,15 +87270,7 @@
       "fail_closed_relevance": "medium",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3897
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 3903
+      "line": 3912
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87286,14 +87286,6 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3924
-    },
-    {
-      "classification": "startup_or_global_invariant",
-      "disposition": "document_or_convert_to_explicit_startup_error",
-      "fail_closed_relevance": "medium",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
       "line": 3933
     },
     {
@@ -87302,7 +87294,23 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 3943
+      "line": 3939
+    },
+    {
+      "classification": "startup_or_global_invariant",
+      "disposition": "document_or_convert_to_explicit_startup_error",
+      "fail_closed_relevance": "medium",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 3948
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 3958
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87310,7 +87318,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "expect_call",
-      "line": 3983
+      "line": 3998
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87318,7 +87326,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4093
+      "line": 4108
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87326,7 +87334,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4115
+      "line": 4130
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87334,7 +87342,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4264
+      "line": 4279
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87342,7 +87350,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4280
+      "line": 4295
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87350,7 +87358,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4346
+      "line": 4361
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87358,7 +87366,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4349
+      "line": 4364
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87366,7 +87374,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4474
+      "line": 4489
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87374,7 +87382,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4491
+      "line": 4506
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87382,7 +87390,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4586
+      "line": 4601
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87390,7 +87398,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4665
+      "line": 4680
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87398,7 +87406,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "expect_call",
-      "line": 4666
+      "line": 4681
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87406,7 +87414,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4667
+      "line": 4682
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87414,7 +87422,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "expect_call",
-      "line": 4674
+      "line": 4689
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87422,7 +87430,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4690
+      "line": 4705
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87430,7 +87438,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "expect_call",
-      "line": 4691
+      "line": 4706
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87438,7 +87446,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4692
+      "line": 4707
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87446,31 +87454,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "expect_call",
-      "line": 4699
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 4740
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 4752
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 4754
+      "line": 4714
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87486,7 +87470,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4758
+      "line": 4767
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87494,7 +87478,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4759
+      "line": 4769
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87502,23 +87486,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4764
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 4765
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 4772
+      "line": 4770
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87527,6 +87495,14 @@
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
       "line": 4773
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 4774
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87550,22 +87526,6 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4785
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
-      "line": 4786
-    },
-    {
-      "classification": "production_adjacent_assumption",
-      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
-      "fail_closed_relevance": "high",
-      "file": "src/openbsd.rs",
-      "kind": "unwrap_call",
       "line": 4787
     },
     {
@@ -87573,8 +87533,56 @@
       "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 4788
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 4794
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 4795
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 4800
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 4801
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
+      "kind": "unwrap_call",
+      "line": 4802
+    },
+    {
+      "classification": "production_adjacent_assumption",
+      "disposition": "convert_to_explicit_error_or_fail_closed_response_in_later_slice",
+      "fail_closed_relevance": "high",
+      "file": "src/openbsd.rs",
       "kind": "expect_call",
-      "line": 4798
+      "line": 4813
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87582,7 +87590,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4807
+      "line": 4822
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87590,7 +87598,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4811
+      "line": 4826
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87598,7 +87606,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "unwrap_call",
-      "line": 4812
+      "line": 4827
     },
     {
       "classification": "panic_path_assumption",
@@ -87606,7 +87614,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "panic_macro",
-      "line": 4838
+      "line": 4853
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87614,7 +87622,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "expect_call",
-      "line": 4861
+      "line": 4876
     },
     {
       "classification": "production_adjacent_assumption",
@@ -87622,7 +87630,7 @@
       "fail_closed_relevance": "high",
       "file": "src/openbsd.rs",
       "kind": "expect_call",
-      "line": 4867
+      "line": 4882
     },
     {
       "classification": "test_or_fixture_assumption",
@@ -101150,7 +101158,7 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 177
+      "line": 180
     },
     {
       "classification": "production_adjacent_assumption",
@@ -101158,7 +101166,7 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 179
+      "line": 182
     },
     {
       "classification": "production_adjacent_assumption",
@@ -101166,7 +101174,7 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 181
+      "line": 196
     },
     {
       "classification": "production_adjacent_assumption",
@@ -101174,7 +101182,15 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 188
+      "line": 197
+    },
+    {
+      "classification": "panic_path_assumption",
+      "disposition": "requires_path_review_before_broader_release_claims",
+      "fail_closed_relevance": "high",
+      "file": "src/rspamd_feedback_helper.rs",
+      "kind": "panic_macro",
+      "line": 209
     },
     {
       "classification": "production_adjacent_assumption",
@@ -101182,7 +101198,7 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 194
+      "line": 212
     },
     {
       "classification": "production_adjacent_assumption",
@@ -101190,7 +101206,7 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 213
+      "line": 214
     },
     {
       "classification": "production_adjacent_assumption",
@@ -101198,7 +101214,7 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 215
+      "line": 230
     },
     {
       "classification": "production_adjacent_assumption",
@@ -101206,7 +101222,7 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 217
+      "line": 233
     },
     {
       "classification": "production_adjacent_assumption",
@@ -101214,7 +101230,7 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 220
+      "line": 234
     },
     {
       "classification": "production_adjacent_assumption",
@@ -101222,7 +101238,7 @@
       "fail_closed_relevance": "high",
       "file": "src/rspamd_feedback_helper.rs",
       "kind": "unwrap_call",
-      "line": 229
+      "line": 235
     },
     {
       "classification": "production_adjacent_assumption",
@@ -110577,7 +110593,7 @@
       "line": 521
     }
   ],
-  "generated_at_utc": "2026-12-25T00:19:13Z",
+  "generated_at_utc": "2026-12-25T04:31:21Z",
   "non_claims": [
     "This audit does not claim that all Rust assumptions are safe.",
     "This audit does not claim that production request paths are panic-free.",
@@ -110616,28 +110632,28 @@
   "summary": {
     "by_classification": {
       "control_flow_invariant": 7,
-      "panic_path_assumption": 104,
+      "panic_path_assumption": 105,
       "production_adjacent_assumption": 3377,
-      "startup_or_global_invariant": 10,
+      "startup_or_global_invariant": 11,
       "test_or_fixture_assumption": 10324
     },
     "by_fail_closed_relevance": {
-      "high": 3481,
+      "high": 3482,
       "low": 10324,
-      "medium": 17
+      "medium": 18
     },
     "by_kind": {
       "expect_call": 1261,
-      "panic_macro": 409,
+      "panic_macro": 410,
       "unreachable_macro": 32,
-      "unwrap_call": 12120
+      "unwrap_call": 12121
     },
     "classification_complete": true,
-    "inventory_sha256": "b43e090f513e9697e20fedc88b262d8fd58d558b2bb500344b1f288c0175961b",
+    "inventory_sha256": "a9d5ed39776b80f3b8726eaefc45a42beea1ca72c8c23a27048844d59804a792",
     "live_host_state_changed": false,
     "product_behavior_changed": false,
     "production_state_changed": false,
     "slice0_carried_forward_rust_assumption_count": 712,
-    "total_count": 13822
+    "total_count": 13824
   }
 }

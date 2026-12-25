@@ -2516,8 +2516,9 @@ fn add_rspamd_feedback_dependency_rules(
     }
     add_if_exists(rules, Path::new("/etc/doas.conf"), "r");
     let socket = Path::new(crate::rspamd_feedback_helper::RSPAMD_FEEDBACK_SOCKET);
+    // Grant only the fixed controller socket. The helper does not inspect
+    // parent directories and must not add a recursive read grant for /var.
     add_rule(rules, socket, "rw");
-    add_parent_dir_rules(rules, socket);
     Ok(())
 }
 
@@ -3399,6 +3400,20 @@ mod imp {
     ) -> Result<(), super::ConfinementFailure> {
         super::apply_plan_with_syscalls(plan, &mut NativeSyscalls)
     }
+}
+
+/// Reproduce the inherited, locked socket view in the disposable client.
+#[cfg(all(test, target_os = "openbsd"))]
+pub(crate) fn seal_feedback_fixture(socket: &Path) -> Result<(), String> {
+    imp::apply_plan(&OpenbsdConfinementPlan {
+        promises_before_lock: "stdio unix rpath wpath unveil",
+        promises_after_lock: "stdio unix rpath wpath",
+        unveil_rules: vec![OpenbsdUnveilRule {
+            path: socket.to_path_buf(),
+            permissions: "rw".into(),
+        }],
+        dependency_error: None,
+    })
 }
 
 /// Test child only: expose EOF while the owned disposable leader stays alive.

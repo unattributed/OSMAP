@@ -980,3 +980,41 @@ The copied single-link candidate and receipt hashes match on obsd1 and
 Toronto. This is source/build evidence only; no installed artifact or service
 has been changed by this step. The exact stage dispatcher must pass
 `--check-only` on each host before creating the root-owned installer stage.
+
+## OpenBSD regression corrections after the Sent merge, 2026-12-25 UTC
+
+The operator requested a separate reviewed correction and a complete passing
+Rust run before the application rollout. The delivery lead owns the isolated
+build, test and host queue. Independent review covers the diff and rollback.
+The first broad native run used a temporary directory inheriting wheel. Using
+a private directory owned by the test UID and effective GID resolved 18
+failures. Twelve tests still failed and two aborted in isolation. The operator
+authorized a new correction after independent reassessment. Earlier costs
+remain unknown. Bound this work to two attempts per changed boundary before
+reassessment, a single production activation and restoration on check failure.
+
+* The local controller test reached setsockopt after pledge narrowed the
+  helper to stdio. Configure both timeouts on the connected descriptor before
+  sealing. Keep all controller I/O after the seal and grant only the socket
+  in the feedback rule. Exercise real pledge and a locked, socket-only view
+  in a disposable client. The test parent owns the fake listener and cleanup.
+* Explicitly close the peer before releasing the terminal writer. Retain a
+  datagram endpoint while checking that the refused descriptor sent no bytes.
+  Neither test relies on platform-specific half-close or last-close behaviour.
+* Remove returns from finally blocks in two synthetic Python workers. Python
+  3.14 warnings on stderr broke their bounded JSON receipt contract. Retain
+  the size check, strict parsing and independent file witness.
+
+For native Rust tests use a short private TMPDIR. On OpenBSD run
+`export TMPDIR=$(mktemp -d /tmp/om.XXXXXXXX)` and
+`chgrp "$(id -gn)" "$TMPDIR"` before `cargo test --locked --offline`.
+Verify the directory and a newly created file have the intended group.
+No root execution or changes to the system temporary directory are needed.
+
+Release and WSTG scope covers least privilege, bounded controller I/O,
+no-write refusal and lost-receipt behaviour with synthetic inputs. No live
+training, credential-backed WSTG, password changes or full release assurance
+is implied. Backend host integration belongs in openbsd-self-hosting. Require
+clean workstation and native default Rust suites on the merged revision
+before sending the shared web and mailbox executable. Check both processes,
+the helper socket and HTTPS, then verify a real Sent listing separately.
