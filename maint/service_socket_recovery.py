@@ -1,5 +1,5 @@
 #!/usr/local/bin/python3
-"""Root rc_pre recovery of five fixed, abandoned OSMAP Unix listeners.
+"""Root rc_pre recovery of fixed, abandoned OSMAP Unix listeners.
 
 Never reads keys/configuration or sends protocol bytes. The unprivileged
 daemons retain their existing refusal to replace any existing listener.
@@ -29,6 +29,10 @@ SERVICES = {
     "osmap_crypto": ("_osmapgpg", "/var/lib/osmap-gpg/run/crypto.sock",
                       ("/bin/ksh /var/lib/osmap-gpg/bin/osmap_crypto-run.ksh",
                        "/var/lib/osmap-gpg/bin/osmap_crypto_helper "), (0o600, 0o660, 0o755)),
+    "osmap_admin_service": ("_osmapas", "/var/run/osmap-admin-service/service.sock",
+                            ("/usr/local/bin/osmap-admin service /etc/osmap/admin-service.json",), (0o660,)),
+    "osmap_admin_web": ("www", "/var/www/run/osmap-admin/web.sock",
+                        ("/usr/local/bin/osmap-admin web /etc/osmap/admin-web.json",), (0o600,)),
 }
 LOCK = "/var/run/osmap-service-socket-recovery.lock"
 

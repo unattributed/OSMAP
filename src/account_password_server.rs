@@ -3,6 +3,8 @@
 //! Existing authoritative authentication/cache sockets and the owning Rust
 //! parent seal precede all accepted connection handling. Public mail services
 //! and configurations are never activated or changed by this service.
+#[path = "account_password_diagnostics.rs"]
+pub mod diagnostics;
 use crate::account_admission::Error;
 use crate::account_admission_runtime::{AdmissionEndpoint, Service as AdmissionService};
 use crate::account_password_backend::Backend;
@@ -13,12 +15,14 @@ use crate::account_password_process::MetadataExecutor;
 use crate::account_password_process::{FixedExecutor, ProfileExecutor};
 use crate::account_password_runtime::StockRuntime;
 use crate::account_password_state::Store;
+use crate::config::LogLevel;
 use crate::openpgp_inventory_runtime::{file, private_dir, secret};
+use diagnostics::{event, failure, record};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
@@ -239,17 +243,56 @@ impl OperatorFiles {
         Ok(value)
     }
     fn recheck(&self, deadline: Instant) -> Result<(), Error> {
-        crate::account_password_custody::ancestors(ROOT, None, deadline).map_err(unavailable)?;
-        let root = crate::account_password_custody::directory_metadata(ROOT, 0, deadline)
-            .map_err(unavailable)?;
+        let directory_error =
+            |check: &'static str, reason: crate::account_password_custody::RecheckReason| {
+                record(failure("service_files", check).with_field("reason", format!("{reason:?}")));
+                let _ =
+                    writeln!(std::io::stderr().lock(),
+                "account_password_service stage=service_files check={check} reason={reason:?}");
+                Error::Unavailable
+            };
+        crate::account_password_custody::ancestors_with_reason(ROOT, None, deadline)
+            .map_err(|reason| directory_error("ancestors", reason))?;
+        let root =
+            crate::account_password_custody::directory_metadata_with_reason(ROOT, 0, deadline)
+                .map_err(|reason| directory_error("root_metadata", reason))?;
         if root.mode() & 0o077 != 0 || identity(&root) != self.root {
+            record(failure("service_files", "root_identity").with_field("reason", "changed"));
+            let _ =
+                writeln!(std::io::stderr().lock(),
+                "account_password_service stage=service_files check=root_identity result=changed");
             return Err(Error::Unavailable);
         }
-        for (name, expected) in FILES.iter().zip(&self.captured) {
-            if identity(&fs::symlink_metadata(Path::new(ROOT).join(name)).map_err(unavailable)?)
-                != *expected
-            {
+        for (file_index, (name, expected)) in FILES.iter().zip(&self.captured).enumerate() {
+            let metadata_error = |reason: &'static str, kind: Option<std::io::ErrorKind>| {
+                let mut entry = failure("service_files", "file_metadata")
+                    .with_field("reason", reason)
+                    .with_field("file_index", file_index.to_string());
+                if let Some(kind) = kind {
+                    entry = entry.with_field("io_kind", format!("{kind:?}"));
+                }
+                record(entry);
+                let _ = writeln!(std::io::stderr().lock(),
+                    "account_password_service stage=service_files check=file_metadata file_index={file_index} reason={reason}");
+                Error::Unavailable
+            };
+            if Instant::now() >= deadline {
+                return Err(metadata_error("Deadline", None));
+            }
+            let metadata = fs::symlink_metadata(Path::new(ROOT).join(name))
+                .map_err(|error| metadata_error("Path", Some(error.kind())))?;
+            if identity(&metadata) != *expected {
+                record(
+                    failure("service_files", "file_identity")
+                        .with_field("reason", "changed")
+                        .with_field("file_index", file_index.to_string()),
+                );
+                let _ = writeln!(std::io::stderr().lock(),
+                    "account_password_service stage=service_files check=file_identity file_index={file_index} result=changed");
                 return Err(Error::Unavailable);
+            }
+            if Instant::now() >= deadline {
+                return Err(metadata_error("Deadline", None));
             }
         }
         Ok(())
@@ -275,9 +318,29 @@ fn run_operator_service_diagnostic(stop: &AtomicBool, metadata: bool) -> Result<
         if metadata {
             trace.emit_metadata(error);
         } else {
-            trace.emit(error);
+            trace.emit_startup(error);
         }
     }
+    let (level, action, message) = if result.is_ok() {
+        (LogLevel::Info, "stopped", "Password service stopped")
+    } else {
+        (
+            LogLevel::Error,
+            "exited",
+            "Password service exited with an error",
+        )
+    };
+    record(
+        event(level, action, message)
+            .with_field("stop_requested", stop.load(Ordering::SeqCst).to_string())
+            .with_field(
+                "result",
+                result
+                    .as_ref()
+                    .err()
+                    .map_or_else(|| "ok".to_owned(), |e| format!("{e:?}")),
+            ),
+    );
     result
 }
 fn run_operator_service_with_trace(
@@ -286,6 +349,7 @@ fn run_operator_service_with_trace(
 ) -> Result<(), Error> {
     use crate::account_password_fstat::{StartupCategory as Cat, StartupOperation as Op};
     if !crate::openbsd::password_native_authority() {
+        record(failure("startup", "native_authority"));
         return Err(Error::Unavailable);
     }
     // Capture and verify the installed SQL/hash library closures before sealing.
@@ -343,6 +407,8 @@ fn run_operator_service_with_trace(
     trace.set(Op::ServiceStore);
     let store = Arc::new(Store::open(Path::new(EPOCH), 0).map_err(unavailable)?);
     if Instant::now() >= startup_deadline {
+        trace.set(Op::SetupDeadline);
+        trace.category(Cat::Deadline);
         return Err(Error::Expired);
     }
     serve(
@@ -373,6 +439,7 @@ fn serve(
     let mut mutation_socket = match AdmissionEndpoint::bind(Path::new(MUTATION)) {
         Ok(endpoint) => endpoint,
         Err(error) => {
+            record(failure("startup", "mutation_bind").with_field("error", format!("{error:?}")));
             let admission_cleanup = admission_socket.remove();
             return finish_service(Err(error), admission_cleanup, Ok(()));
         }
@@ -407,29 +474,45 @@ fn serve(
             .map_err(unavailable)?;
         trace.set(Op::ParentSeal);
         let seal = crate::openbsd::seal_password_parent(&parent_plan).map_err(unavailable)?;
-        parent_plan.activate(seal).map_err(unavailable)?;
+        trace.set(Op::ParentActivate);
+        parent_plan.activate(seal).map_err(|_| {
+            record(failure("startup", "parent_activate"));
+            Error::Unavailable
+        })?;
         if Instant::now() >= startup_deadline {
+            trace.set(Op::SetupDeadline);
+            trace.category(crate::account_password_fstat::StartupCategory::Deadline);
             return Err(Error::Expired);
         }
         trace.finish();
-        let admission_failure_reported = AtomicBool::new(false);
-        let mutation_failure_reported = AtomicBool::new(false);
+        record(
+            event(
+                LogLevel::Info,
+                "accept_loop_started",
+                "Password service entering accept loop",
+            )
+            .with_field("worker_limit", MAX_ACTIVE_WORKERS.to_string()),
+        );
+        let admission_failure_reported = EndpointFailures::default();
+        let mutation_failure_reported = EndpointFailures::default();
         let mut preferred = EndpointKind::Admission;
         std::thread::scope(|scope| {
             let mut active: Vec<std::thread::ScopedJoinHandle<'_, ()>> = Vec::new();
             while !stop.load(Ordering::SeqCst) {
                 if crate::account_password_process::execution_quarantined() {
+                    record(failure("accept_loop", "execution_quarantined"));
                     return Err(Error::CleanupUnconfirmed);
                 }
-                let custody_deadline = Instant::now() + Duration::from_millis(500);
                 loop_custody(
-                    parent_plan.recheck(custody_deadline).map_err(unavailable),
+                    parent_plan
+                        .recheck(Instant::now() + Duration::from_millis(500))
+                        .map_err(unavailable),
                     Op::ParentActivate,
                     stop,
                     None,
                 )?;
                 loop_custody(
-                    files.recheck(custody_deadline),
+                    files.recheck(Instant::now() + Duration::from_secs(2)),
                     Op::ServiceFiles,
                     stop,
                     None,
@@ -439,7 +522,10 @@ fn serve(
                 let mut pending = Vec::new();
                 for thread in active.drain(..) {
                     if thread.is_finished() {
-                        thread.join().map_err(unavailable)?;
+                        thread.join().map_err(|_| {
+                            record(failure("accept_loop", "worker_join"));
+                            Error::Unavailable
+                        })?;
                     } else {
                         pending.push(thread);
                     }
@@ -462,9 +548,12 @@ fn serve(
                             }
                             if crate::account_password_process::execution_quarantined() {
                                 drop(stream);
+                                record(failure("accept_loop", "execution_quarantined"));
                                 return Err(Error::CleanupUnconfirmed);
                             }
-                            endpoint.recheck()?;
+                            endpoint.recheck().inspect_err(|_| {
+                                record(failure(kind.stage(), "socket_after_accept"));
+                            })?;
                             record_accepted_endpoint(&mut preferred, kind);
                             let runtime = runtime.clone();
                             let stock = stock.clone();
@@ -481,7 +570,7 @@ fn serve(
                                         stock,
                                         accepted,
                                     ) {
-                                        report_first_failure(kind, reported, error);
+                                        reported.report(kind, error, accepted);
                                     }
                                 }
                                 EndpointKind::Mutation => {
@@ -492,13 +581,19 @@ fn serve(
                                         files.relay_uid,
                                         stock,
                                     ) {
-                                        report_first_failure(kind, reported, error);
+                                        reported.report(kind, error, accepted);
                                     }
                                 }
                             }));
                         }
                         Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
-                        Err(_) => return Err(Error::Unavailable),
+                        Err(error) => {
+                            record(
+                                failure(kind.stage(), "accept")
+                                    .with_field("io_kind", format!("{:?}", error.kind())),
+                            );
+                            return Err(Error::Unavailable);
+                        }
                     }
                 }
                 std::thread::sleep(Duration::from_millis(10));
@@ -506,6 +601,16 @@ fn serve(
             Ok(())
         })
     })();
+    if let Err(error) = &outcome {
+        record(
+            event(
+                LogLevel::Error,
+                "service_failed",
+                "Service failed before socket cleanup",
+            )
+            .with_field("error", format!("{error:?}")),
+        );
+    }
     // Both removals are always attempted. Any uncertain endpoint disposition
     // takes precedence over an ordinary startup, loop or shutdown error.
     finish_service_with_cleanup(
@@ -531,6 +636,15 @@ fn finish_service(
     mutation_cleanup: Result<(), Error>,
 ) -> Result<(), Error> {
     if admission_cleanup.is_err() || mutation_cleanup.is_err() {
+        record(
+            event(
+                LogLevel::Error,
+                "cleanup_unconfirmed",
+                "Socket cleanup could not be confirmed",
+            )
+            .with_field("admission_failed", admission_cleanup.is_err().to_string())
+            .with_field("mutation_failed", mutation_cleanup.is_err().to_string()),
+        );
         Err(Error::CleanupUnconfirmed)
     } else {
         outcome
@@ -644,18 +758,64 @@ fn loop_custody<T>(
             }
         }
         let requested = stop.load(Ordering::SeqCst);
-        eprintln!("account_password_service stage=service_loop_guard stop_requested={requested}");
+        record(
+            event(
+                LogLevel::Error,
+                "service_loop_guard",
+                "Guard failed, leaving accept loop",
+            )
+            .with_field("stage", format!("{operation:?}"))
+            .with_field("error", format!("{error:?}"))
+            .with_field("stop_requested", requested.to_string()),
+        );
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "account_password_service stage=service_loop_guard stop_requested={requested}"
+        );
         trace.emit(error);
     }
     result
 }
 
-fn report_first_failure(kind: EndpointKind, reported: &AtomicBool, error: impl Debug) {
-    if first_endpoint_failure(reported) {
-        eprintln!(
-            "account_password_service stage={} error={error:?}",
-            kind.stage()
-        );
+// Only payload-free service and connection errors reach this counter.
+// Report the first and powers of two per class, separately for each endpoint.
+#[derive(Default)]
+struct EndpointFailures {
+    reported: AtomicBool,
+    counts: std::sync::Mutex<std::collections::BTreeMap<String, u64>>,
+}
+impl EndpointFailures {
+    fn sample(&self, code: &str) -> Option<u64> {
+        let mut counts = self.counts.lock().ok()?;
+        let count = counts.entry(code.to_owned()).or_default();
+        *count = count.saturating_add(1);
+        count.is_power_of_two().then_some(*count)
+    }
+
+    fn report(&self, kind: EndpointKind, error: impl Debug, accepted: Instant) {
+        if first_endpoint_failure(&self.reported) {
+            let _ = writeln!(
+                std::io::stderr().lock(),
+                "account_password_service stage={} error={error:?}",
+                kind.stage()
+            );
+        }
+        if diagnostics::enabled() {
+            let code = format!("{error:?}");
+            if let Some(count) = self.sample(&code) {
+                record(
+                    event(
+                        LogLevel::Warn,
+                        "request_failed",
+                        "Password service request failed",
+                    )
+                    .with_field("stage", kind.stage())
+                    .with_field("error", code)
+                    .with_field("count", count.to_string())
+                    .with_field("duration_ms", accepted.elapsed().as_millis().to_string()),
+                );
+            }
+        }
     }
 }
 
@@ -896,6 +1056,16 @@ mod diagnostic_tests {
             .expect("installed concurrent signal handlers refused");
         run_operator_service(signals.stop_flag())
             .expect("installed concurrent service lifecycle refused");
+    }
+
+    #[test]
+    fn repeated_failure_samples_keep_separate_error_counts() {
+        let failures = EndpointFailures::default();
+        let counts = (0..100)
+            .filter_map(|_| failures.sample("Unavailable"))
+            .collect::<Vec<_>>();
+        assert_eq!(counts, [1, 2, 4, 8, 16, 32, 64]);
+        assert_eq!(failures.sample("Expired"), Some(1));
     }
 
     #[test]

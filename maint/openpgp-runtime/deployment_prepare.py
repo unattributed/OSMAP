@@ -39,19 +39,19 @@ def require(condition, code="PREPARATION_GUARD_REFUSED"):
         raise PreparationGuardError(code)
 
 
-def crypto_service_scripts():
+def listener_service_scripts(label, service, binary_name):
     """Let rc.subr own the foreground listener, without a shell supervisor.
 
     A stopped helper can leave its socket inode behind. The existing root
     rc_pre recovery is the only component allowed to remove that dead socket.
     """
-    wrapper = ROOT / "bin/osmap_crypto-run.ksh"
-    binary = ROOT / "bin/osmap_crypto_helper"
-    config = ROOT / "config/crypto.json"
-    key = ROOT / "config/crypto.key"
+    wrapper = ROOT / "bin" / (service + "-run.ksh")
+    binary = ROOT / "bin" / binary_name
+    config = ROOT / "config" / (label + ".json")
+    key = ROOT / "config" / (label + ".key")
     content = (
         '#!/bin/ksh\nset -eu\nulimit -c 0\n'
-        f'socket="{ROOT}/run/crypto.sock"\n'
+        f'socket="{ROOT}/run/{label}.sock"\n'
         '[ ! -e "$socket" ] || exit 1\n'
         f'exec "{binary}" "{config}" "{key}"\n'
     )
@@ -63,10 +63,18 @@ def crypto_service_scripts():
         'rc_bg=YES\nrc_reload=NO\n. /etc/rc.d/rc.subr\n'
         f'pexp="{process}"\n'
         'rc_pre() {\n'
-        ' /usr/local/bin/python3 /usr/local/libexec/osmap/service_socket_recovery.py osmap_crypto\n'
+        f' /usr/local/bin/python3 /usr/local/libexec/osmap/service_socket_recovery.py {service}\n'
         '}\nrc_cmd "$1"\n'
     )
     return content, rc
+
+
+def crypto_service_scripts():
+    return listener_service_scripts("crypto", "osmap_crypto", "osmap_crypto_helper")
+
+
+def inventory_service_scripts():
+    return listener_service_scripts("inventory", "osmap_public_inventory", "osmap_public_inventory_helper")
 
 
 def main():
@@ -225,17 +233,12 @@ def main():
                 recipients.append({"address": accounts[0], "primary_fingerprint": DUNCAN, "encryption": "optional"})
             write(pending / (label + ".json"), json.dumps({"account_binding": own, "recipient_bindings": recipients, "policy": {"signing": "optional", "encryption": "optional"}}, indent=2) + "\n", web.pw_uid, web.pw_gid)
         write(config_root / "web-environment.pending", "".join(k + "=" + v + "\n" for k, v in settings.items()), helper.pw_uid, gid)
-        for label, service, binary in [("crypto", "osmap_crypto", "osmap_crypto_helper"), ("inventory", "osmap_public_inventory", "osmap_public_inventory_helper")]:
+        for service in ("osmap_crypto", "osmap_public_inventory"):
             wrapper = ROOT / "bin" / (service + "-run.ksh")
-            content = '#!/bin/ksh\nset -eu\nulimit -c 0\nsocket="' + str(ROOT / "run" / (label + ".sock")) + '"\n[ ! -e "$socket" ] || exit 1\n"' + str(ROOT / "bin" / binary) + '" "' + str(config_root / (label + ".json")) + '" "' + str(config_root / (label + ".key")) + '" &\nchild=$!\ncleanup() { kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; [ ! -S "$socket" ] || rm -f "$socket"; }\ntrap cleanup EXIT HUP INT TERM\nwait "$child"\n'
-            # The script runs under ksh.  rc.subr's default pexp is the
-            # wrapper path alone, which cannot match its process arguments.
-            rc = '#!/bin/ksh\ndaemon="' + str(wrapper) + '"\ndaemon_user="' + HELPER + '"\nrc_bg=YES\nrc_reload=NO\n. /etc/rc.d/rc.subr\npexp="/bin/ksh ' + str(wrapper) + '"\n'
-            # Both fixed services recover only independently proved abandoned listeners.
-            rc += 'rc_pre() {\n /usr/local/bin/python3 /usr/local/libexec/osmap/service_socket_recovery.py ' + service + '\n}\n'
-            rc += 'rc_cmd "$1"\n'
             if service == "osmap_crypto":
                 content, rc = crypto_service_scripts()
+            else:
+                content, rc = inventory_service_scripts()
             write(wrapper, content, helper.pw_uid, gid, 0o700)
             write(pathlib.Path("/etc/rc.d", service), rc, 0, 0, 0o555)
             run(["/usr/sbin/rcctl", "disable", service])

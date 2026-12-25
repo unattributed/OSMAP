@@ -380,6 +380,34 @@ impl StartupTrace {
     pub(crate) fn finish(&mut self) {
         self.enabled = false;
     }
+    pub(crate) fn emit_startup(&self, error: &crate::account_admission::Error) {
+        use crate::account_password_server::diagnostics::{event, record};
+        if self.enabled {
+            record(
+                event(
+                    crate::config::LogLevel::Error,
+                    "startup_failed",
+                    "Password service startup failed",
+                )
+                .with_field("stage", self.tag())
+                .with_field(
+                    "detail",
+                    self.metadata_detail.unwrap_or("no_metadata_detail"),
+                )
+                .with_field(
+                    "error",
+                    format!("{:?}", self.metadata_error.unwrap_or(*error)),
+                )
+                .with_field(
+                    "cleanup_unconfirmed",
+                    (self.cleanup_unknown
+                        || *error == crate::account_admission::Error::CleanupUnconfirmed)
+                        .to_string(),
+                ),
+            );
+        }
+        self.emit(error);
+    }
     pub(crate) fn emit(&self, error: &crate::account_admission::Error) {
         let _ = self.write_diagnostic(&mut std::io::stderr().lock(), error, false);
     }
@@ -483,7 +511,7 @@ impl StartupTrace {
 pub fn report_signal_setup_failure(error: &std::io::Error) {
     let mut trace = StartupTrace::new(StartupOperation::ServiceSignals);
     trace.io(error);
-    trace.emit(&crate::account_admission::Error::Unavailable);
+    trace.emit_startup(&crate::account_admission::Error::Unavailable);
 }
 fn startup_receive(
     stream: &mut UnixStream,

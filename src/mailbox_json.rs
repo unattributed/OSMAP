@@ -204,6 +204,38 @@ impl FetchRow {
     }
 }
 
+/// A recipient preview is optional in a folder listing. Validate the complete
+/// value before dropping an overlong preview, including controls past the cap.
+/// Search and mutation witnesses continue to use the strict summary parser.
+pub(super) fn parse_folder_listing(
+    policy: MessageListPolicy,
+    execution: &CommandExecution,
+) -> Result<(Vec<MessageSummary>, usize), MailboxBackendError> {
+    let rows = rows(execution, policy.max_messages)?;
+    let mut messages = Vec::with_capacity(rows.len());
+    let mut omitted = 0;
+    for mut row in rows {
+        if let Some(to) = row
+            .to
+            .as_deref()
+            .filter(|to| to.len() > policy.header_value_max_len)
+        {
+            validate_bounded_string(
+                "hdr.to",
+                to,
+                DEFAULT_MESSAGE_HEADER_MAX_LEN,
+                BACKEND,
+                true,
+                true,
+            )?;
+            row.to = None;
+            omitted += 1;
+        }
+        messages.push(row.summary(policy)?);
+    }
+    Ok((messages, omitted))
+}
+
 pub(super) fn parse_json_summaries(
     policy: MessageListPolicy,
     execution: &CommandExecution,
@@ -666,6 +698,42 @@ mod tests {
             )
             .is_err());
         }
+    }
+
+    #[test]
+    fn long_to_omits_only_the_display_field_and_keeps_all_validation() {
+        let policy = MessageListPolicy::default();
+        let mut normal = row();
+        normal["mailbox"] = "Sent".into();
+        normal["hdr.to"] = "a".repeat(512).into();
+        let mut long = normal.clone();
+        long["uid"] = "2".into();
+        long["guid"] = "long-to".into();
+        long["hdr.to"] = format!("{}é", "a".repeat(511)).into();
+        let fetch = batch_execution(vec![normal.clone(), long.clone()]);
+        assert!(parse_json_summaries(policy, &fetch).is_err());
+        let (messages, omitted) = parse_folder_listing(policy, &fetch).unwrap();
+        assert_eq!((messages.len(), omitted), (2, 1));
+        assert_eq!(messages[0].to.as_deref().unwrap().len(), 512);
+        assert_eq!(messages[1].uid, 2);
+        assert_eq!(messages[1].to, None);
+        assert_eq!(messages[1].subject.as_deref(), Some("Native fixture"));
+        assert!(messages[1].metadata.is_some());
+        for invalid in [
+            serde_json::json!(format!("{}\0", "a".repeat(513))),
+            serde_json::json!("a".repeat(DEFAULT_MESSAGE_HEADER_MAX_LEN + 1)),
+            serde_json::json!(["unexpected"]),
+        ] {
+            let mut bad = long.clone();
+            bad["hdr.to"] = invalid;
+            assert!(parse_folder_listing(policy, &execution(bad)).is_err());
+        }
+        assert!(
+            parse_folder_listing(policy, &batch_execution(vec![long.clone(), long.clone()]))
+                .is_err()
+        );
+        long["hdr.bcc"] = "unexpected".into();
+        assert!(parse_folder_listing(policy, &execution(long)).is_err());
     }
 
     #[test]

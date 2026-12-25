@@ -868,3 +868,115 @@ owner to the ordinary Move control rather than repeating training.
 The selection limit remains ten. No wildcard operation, implicit expunge,
 automatic training from the contents of Junk, lowering of Bayes thresholds,
 new folder creation, or use of owner mail as a qualification fixture follows.
+
+## OSMAP service availability correction — 2026-12-02
+
+The observable outcome is that one transient parent-witness deadline does
+not permanently take down the native account-password service, and concurrent
+starts of the OpenPGP inventory or public-admin helper cannot remove a live
+listener. A real custody identity change must still stop the service with a
+bounded, source-owned diagnostic. The browser launcher must record an
+unsolicited signal exit as a failure. Public mail configuration and services,
+account data, credentials and factors are outside this correction.
+
+The source baseline is `5ea7e06` on `origin/main`. `/root` owns source
+integration, Git and host actions; an independent reviewer checks the changed
+custody and service-launch paths. The installed prerequisites are the actual
+OpenBSD `rc.subr`, protected account runtime directories, helper process/socket
+identities and the two hosts' current service configuration. Their observed
+versions are evidence, not admission predicates. Earlier operation duration
+and cost were not measured and remain UNKNOWN.
+
+The smallest source checks are the custody failure-class regression, a forced
+two-start OpenPGP listener race, the browser-launcher exit discriminator and
+the normal developer gate. Expected results are one complete parent-witness
+retry only after a deadline, a separate bounded protected-file check, refusal
+on identity or descriptor change, preservation of the winning listener, and
+accurate exit classification. Native OpenBSD
+and installed functional checks remain separate and NOT RUN for this candidate.
+Two failures at one functional boundary stop further retries for combined
+reassessment; uncertain resources stay under existing exact-owned recovery.
+Source checks do not establish product or host qualification.
+
+### Native OpenBSD test stop and reassessment — 2026-12-02
+
+The signed source candidate is `509eb7ae` (draft PR #114). Its normal
+`make security-check`, pre-commit and pre-push gates passed. The obsd1
+OpenBSD Python socket-recovery, forced listener-race and browser-launcher
+checks passed; the same focused checks passed on Toronto. No installed
+service artifact changed.
+
+Two obsd1 attempts to compile the narrow Rust custody test failed in `rustc`
+with allocation errors before the test could run. The second used one job,
+disabled incremental compilation and debug data. Both failures are at the
+same native lib-test compile boundary; further compile retries are stopped.
+The shell's soft data limit was 1,572,864 KiB, with a 134,217,728 KiB hard
+limit; physical memory was 16,450,846,720 bytes. Independent reassessment
+identified the inherited per-process data limit as the strongest supported
+cause, without claiming the unobserved peak allocation or an inadequate
+host-memory floor. The first two runs' exact elapsed time and cumulative cost
+were not retained and remain UNKNOWN.
+
+The next proposed action is one non-root obsd1 test in a fresh shell with only
+its soft data limit raised to 4,194,304 KiB, read back before dispatch. Use
+one Cargo job, no incremental build or debug data, a ten-minute outer timeout,
+bounded compiler diagnostics, and OSMAP service checks before and after. The
+operator authorized exactly this one additional test after the two-failure
+stop and independent reassessment; the original work order lacked a finite
+native-build allowance, and the two failed attempts remain counted. Failure
+stops further retries. Installation and functional acceptance remain NOT RUN.
+
+The authorized third attempt passed on obsd1 at source `509eb7ae`: one native
+custody test ran and passed with the 4,194,304 KiB shell-local soft data limit,
+one Cargo job, incremental compilation and debug data disabled. Actual elapsed
+time was 126 seconds; the compiler/test process exited zero and all six checked
+OSMAP services passed post-test rcctl checks. The private log was copied to the
+owner-only sprint evidence root and read back at SHA-256
+`1c7f87fa655b51aea450d09b05878fcaf4fa79e2e5e7f2022077d56d3eb912a8`;
+its receipt read back at SHA-256
+`2520f9cb8b80619ba7b128f6167bfade4a5846e9676d24bc163216b60923bcb1`.
+This checks the native custody regression but does not qualify the installed
+sealed service, a password-change journey, or Toronto binary deployment.
+
+### Staged service rollout work order — 2026-12-02
+
+The operator authorized a staged obsd1-first, Toronto-second rollout. The
+observable outcome is that the reviewed account-password, browser launcher,
+OpenPGP listener wrappers, socket recovery helper, and Toronto Admin rc entries
+are installed from one pinned signed source and the affected OSMAP services
+start, stay available through bounded checks, and preserve public mail service
+operation. No mail configuration, account data or factor changes are in scope.
+Source publication and a native unit test alone do not satisfy this outcome.
+
+Before installation, pin current installed hashes, owners and modes; build the
+OpenBSD account-password executable once from the exact source; check the
+generated wrapper through the actual recovery consumer on OpenBSD; and test
+the existing installer's admission and rollback path against each target's
+actual custody. The installer previously admitted only Toronto; this work
+order adds exact obsd1 hostname admission with a real staged-artifact success
+and rollback regression. Verify that change on the installed target before
+any password binary replacement. Use exact-owned backups and readback hashes,
+then stop/start only the affected OSMAP services in dependency order. Minimum
+post-install checks are rcctl process and socket state, fixed diagnostics,
+browser login-page HTTPS, Admin loopback availability on Toronto, the
+read-only installed account-epoch readiness check, and an operator-controlled
+password-plus-TOTP login before functional acceptance. Password change and
+other account mutations remain outside this rollout and unqualified by it.
+
+`/root` owns the single host/Git queue; an independent reviewer checks source
+and installer changes. The finite allowance is one bounded candidate build on
+obsd1 and one controlled installation/rollback attempt per host, with a stop
+on any unknown artifact, refused prerequisite, failed service health or first
+functional failure. The two prior native compile failures and one passing
+revised test remain counted as separate evidence; their earlier elapsed cost
+is UNKNOWN. No automatic retry or expansion to public mail services follows.
+
+The one obsd1 release build from source `509eb7ae` passed in 292 seconds.
+The resulting OpenBSD binary SHA-256 is
+`72c14c63a549374b22993e4b119f1f1601cb2a65c10b978aa7661b12477486f1`;
+its private build receipt read back at SHA-256
+`68c421ab56167524e42725e2693b02c47840661996d93a1ba20b02d62d9c8527`.
+The copied single-link candidate and receipt hashes match on obsd1 and
+Toronto. This is source/build evidence only; no installed artifact or service
+has been changed by this step. The exact stage dispatcher must pass
+`--check-only` on each host before creating the root-owned installer stage.

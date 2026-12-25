@@ -9,8 +9,25 @@ rc_reload=NO
 . /etc/rc.d/rc.subr
 pexp="^${daemon} ${daemon_flags}$"
 rc_pre() {
-    install -d -o _osmapas -g www -m 0750 /var/run/osmap-admin-service || return 1
-    [ ! -e /var/run/osmap-admin-service/service.sock ] || [ -S /var/run/osmap-admin-service/service.sock ] || return 1
-    rm -f /var/run/osmap-admin-service/service.sock
+    [ -d /var/run ] && [ ! -L /var/run ] &&
+        [ "$(/usr/bin/stat -f '%u:%p' /var/run)" = '0:40755' ] || {
+        /usr/bin/logger -p daemon.err -t osmap_admin_service 'stage=rc_pre code=parent_custody_refused'
+        return 1
+    }
+    if [ ! -e /var/run/osmap-admin-service ] && [ ! -L /var/run/osmap-admin-service ]; then
+        /usr/bin/install -d -o _osmapas -g www -m 0750 /var/run/osmap-admin-service || {
+            /usr/bin/logger -p daemon.err -t osmap_admin_service 'stage=rc_pre code=runtime_create_refused'
+            return 1
+        }
+    fi
+    [ -d /var/run/osmap-admin-service ] && [ ! -L /var/run/osmap-admin-service ] &&
+        [ "$(/usr/bin/stat -f '%Su:%Sg:%p' /var/run/osmap-admin-service)" = '_osmapas:www:40750' ] || {
+        /usr/bin/logger -p daemon.err -t osmap_admin_service 'stage=rc_pre code=runtime_custody_refused'
+        return 1
+    }
+    /usr/local/bin/python3 /usr/local/libexec/osmap/service_socket_recovery.py osmap_admin_service || {
+        /usr/bin/logger -p daemon.err -t osmap_admin_service 'stage=rc_pre code=socket_recovery_refused detail=rc_subr_suppressed_helper_stderr'
+        return 1
+    }
 }
-rc_cmd $1
+rc_cmd "$1"

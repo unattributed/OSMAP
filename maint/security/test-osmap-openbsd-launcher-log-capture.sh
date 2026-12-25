@@ -63,8 +63,8 @@ set -e
 	printf 'expected serve launcher to preserve exit status 143, got %s\n' "$serve_status" >&2
 	exit 1
 }
-grep -Fq 'action=process_stopped' "${tmpdir}/var-log-osmap/serve.log"
-grep -Fq 'exit_status="143"' "${tmpdir}/var-log-osmap/serve.log"
+tail -n 1 "${tmpdir}/var-log-osmap/serve.log" | grep -Fq 'action=process_exited'
+tail -n 1 "${tmpdir}/var-log-osmap/serve.log" | grep -Fq 'exit_status="143" signal="15"'
 
 OSMAP_BIN="$fake_bin" \
 OSMAP_ENV_FILE="$helper_env" \

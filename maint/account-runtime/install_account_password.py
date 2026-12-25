@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import pwd
 import re
 import selectors
 import signal
@@ -24,12 +25,22 @@ RUNTIME = Path('/etc/osmap/account-runtime')
 BINARY = Path('/usr/local/libexec/osmap/account-passwd')
 RC = Path('/etc/rc.d/osmap_account_password')
 BACKUPS = Path('/var/backups')
+STAGE_PARENT = Path('/var/run')
 LIMIT = 128 * 1024 * 1024
 STOPS = {signal.SIGALRM, signal.SIGHUP, signal.SIGTERM, signal.SIGINT}
+HOSTS = frozenset({'mail.blackbagsecurity.com', 'obsd1.blackbagsecurity.com'})
 
 
 class Refused(Exception):
     pass
+
+
+class StagePrepareFailure(Refused):
+    def __init__(self, code, stage, phase, disposition):
+        super().__init__(code)
+        self.stage = stage
+        self.phase = phase
+        self.disposition = disposition
 
 
 def require(value, reason):
@@ -39,6 +50,8 @@ def require(value, reason):
 
 def failure_code(error):
     """Export source-owned refusal codes without paths or exception payloads."""
+    if isinstance(error, StagePrepareFailure):
+        return error.args[0]
     if (type(error) is Refused and len(error.args) == 1 and
             isinstance(error.args[0], str) and
             re.fullmatch(r'[a-z][a-z0-9_]{0,127}', error.args[0])):
@@ -290,7 +303,7 @@ def require_helper_absent(images, end):
 def admission(stage, expected_hash, source, end):
     require(re.fullmatch(r'[0-9a-f]{64}', expected_hash) and
             re.fullmatch(r'[0-9a-f]{40}', source), 'installation_admission_pin')
-    require(stage.parent == Path('/var/run') and
+    require(stage.parent == STAGE_PARENT and
             re.fullmatch(r'osmap-account-password-install-[0-9a-f]{16}', stage.name),
             'fixed_installation_stage')
     parents(stage / 'admission.json')
@@ -330,6 +343,113 @@ def admission(stage, expected_hash, source, end):
     require(digest(binary) == record['binary_sha256'] and digest(rc) == record['rc_sha256'],
             'installation_artifact_parity')
     return record, binary, rc, (identity(m)[:6], binary_id, rc_id)
+
+
+def candidate_parents(path, source_uid):
+    result = []
+    for parent in path.parents:
+        m = parent.lstat()
+        require(stat.S_ISDIR(m.st_mode) and m.st_uid in (0, source_uid) and
+                not m.st_mode & 0o022, 'candidate_parent_custody')
+        result.append((str(parent), identity(m)[:6]))
+    return tuple(result)
+
+
+def candidate_bytes(path, expected_hash, cap, source_uid, source_gid, end):
+    """Read one pinned operator-built leaf without trusting its pathname alone."""
+    require(path.is_absolute() and re.fullmatch(r'[0-9a-f]{64}', expected_hash),
+            'candidate_pin')
+    ancestry = candidate_parents(path, source_uid)
+    before(end)
+    m = path.lstat()
+    require(stat.S_ISREG(m.st_mode) and (m.st_uid, m.st_gid) ==
+            (source_uid, source_gid) and m.st_nlink == 1 and
+            not m.st_mode & 0o6022 and 0 < m.st_size <= cap,
+            'candidate_file_custody')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        require(identity(os.fstat(fd)) == identity(m), 'candidate_file_open')
+        data = bytearray()
+        while len(data) <= m.st_size:
+            before(end)
+            part = os.read(fd, min(262144, m.st_size - len(data) + 1))
+            if not part:
+                break
+            data.extend(part)
+        require(len(data) == m.st_size and
+                identity(os.fstat(fd)) == identity(m) and
+                digest(data) == expected_hash and
+                identity(path.lstat()) == identity(m) and
+                candidate_parents(path, source_uid) == ancestry,
+                'candidate_file_changed')
+        return bytes(data)
+    finally:
+        os.close(fd)
+
+
+def prepare_stage(source, binary_source, rc_source, binary_hash, rc_hash,
+                  old_binary_hash, old_rc_hash, source_manifest_hash,
+                  qualification_hash, source_uid, source_gid, end):
+    """Produce only the fixed three-file private stage consumed by admission()."""
+    require(re.fullmatch(r'[0-9a-f]{40}', source) and
+            all(re.fullmatch(r'[0-9a-f]{64}', value) for value in
+                (binary_hash, rc_hash, old_binary_hash, old_rc_hash,
+                 source_manifest_hash, qualification_hash)), 'stage_pin')
+    binary = candidate_bytes(binary_source, binary_hash, LIMIT,
+                             source_uid, source_gid, end)
+    rc = candidate_bytes(rc_source, rc_hash, 16384,
+                         source_uid, source_gid, end)
+    snapshot(BINARY, old_binary_hash, LIMIT, end)
+    snapshot(RC, old_rc_hash, 16384, end)
+    parents(STAGE_PARENT / 'unused')
+    stage = STAGE_PARENT / ('osmap-account-password-install-' + source[:16])
+    before(end)
+    os.mkdir(stage, 0o700)
+    born = identity(stage.lstat())[:6]
+    phase = 'stage_custody'
+    try:
+        require((born[2], born[3], stat.S_IMODE(born[4])) ==
+                (os.geteuid(), os.getegid(), 0o700), 'stage_directory_custody')
+        phase = 'stage_binary'
+        write_exclusive(stage / 'account-passwd', binary, end)
+        phase = 'stage_rc'
+        write_exclusive(stage / 'osmap_account_password', rc, end)
+        record = {
+            'version': 1, 'source_commit': source,
+            'source_manifest_sha256': source_manifest_hash,
+            'qualification_report_sha256': qualification_hash,
+            'binary_sha256': binary_hash, 'rc_sha256': rc_hash,
+            'old_binary_sha256': old_binary_hash,
+            'old_rc_sha256': old_rc_hash,
+        }
+        admission_bytes = json.dumps(record, sort_keys=True, separators=(',', ':')).encode() + b'\n'
+        phase = 'stage_admission'
+        write_exclusive(stage / 'admission.json', admission_bytes, end)
+        sync_directory(stage)
+        manifest_hash = digest(admission_bytes)
+        phase = 'stage_readback'
+        observed, binary_readback, rc_readback, _ = admission(stage, manifest_hash,
+                                                              source, end)
+        require(observed == record and binary_readback == binary and rc_readback == rc,
+                'stage_readback_refused')
+        return stage, manifest_hash
+    except Exception as failure:
+        code = failure_code(failure)
+        disposition = 'UNKNOWN'
+        try:
+            if identity(stage.lstat())[:6] == born:
+                receipt = {'failure': code, 'phase': phase,
+                           'stage': str(stage), 'disposition': 'RETAINED'}
+                receipt_path = stage / 'prepare-failure.json'
+                receipt_bytes = json.dumps(receipt, sort_keys=True).encode() + b'\n'
+                write_exclusive(receipt_path, receipt_bytes, end)
+                sync_directory(stage)
+                observed, _ = read_regular(receipt_path, 8192, end)
+                require(observed == receipt_bytes, 'stage_failure_receipt_readback')
+                disposition = 'RETAINED'
+        except Exception:
+            pass
+        raise StagePrepareFailure(code, stage, phase, disposition) from None
 
 
 def install(stage, expected_hash, source, end):
@@ -436,12 +556,21 @@ def install(stage, expected_hash, source, end):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage', type=Path, required=True)
-    parser.add_argument('--manifest-sha256', required=True)
+    parser.add_argument('--stage', type=Path)
+    parser.add_argument('--manifest-sha256')
     parser.add_argument('--source-commit', required=True)
+    parser.add_argument('--prepare-stage', action='store_true')
+    parser.add_argument('--binary-source', type=Path)
+    parser.add_argument('--rc-source', type=Path)
+    parser.add_argument('--binary-sha256')
+    parser.add_argument('--rc-sha256')
+    parser.add_argument('--old-binary-sha256')
+    parser.add_argument('--old-rc-sha256')
+    parser.add_argument('--source-manifest-sha256')
+    parser.add_argument('--qualification-report-sha256')
     args = parser.parse_args()
     require(os.getuid() == os.geteuid() == os.getgid() == os.getegid() == 0 and
-            socket.gethostname() == 'mail.blackbagsecurity.com' and
+            socket.gethostname() in HOSTS and
             (os.uname().sysname, os.uname().machine) ==
             ('OpenBSD', 'amd64'), 'fixed_installation_authority')
     def interrupted(_number, _frame):
@@ -451,6 +580,32 @@ def main():
     signal.alarm(60)
     started = time.monotonic()
     try:
+        if args.prepare_stage:
+            require(args.stage is None and args.manifest_sha256 is None and
+                    all(value is not None for value in (
+                        args.binary_source, args.rc_source, args.binary_sha256,
+                        args.rc_sha256, args.old_binary_sha256, args.old_rc_sha256,
+                        args.source_manifest_sha256,
+                        args.qualification_report_sha256)), 'stage_arguments')
+            operator = pwd.getpwnam('foo')
+            stage, manifest_hash = prepare_stage(
+                args.source_commit, args.binary_source, args.rc_source,
+                args.binary_sha256, args.rc_sha256, args.old_binary_sha256,
+                args.old_rc_sha256, args.source_manifest_sha256,
+                args.qualification_report_sha256,
+                operator.pw_uid, operator.pw_gid, started + 60)
+            print(json.dumps({'result': 'STAGED_NOT_INSTALLED',
+                              'stage': str(stage), 'manifest_sha256': manifest_hash,
+                              'source_commit': args.source_commit,
+                              'activation': False, 'service_controls_executed': False},
+                             sort_keys=True))
+            return 0
+        require(args.stage is not None and args.manifest_sha256 is not None and
+                all(value is None for value in (
+                    args.binary_source, args.rc_source, args.binary_sha256,
+                    args.rc_sha256, args.old_binary_sha256, args.old_rc_sha256,
+                    args.source_manifest_sha256,
+                    args.qualification_report_sha256)), 'installation_arguments')
         result = install(args.stage, args.manifest_sha256, args.source_commit, started + 60)
         result['elapsed_seconds'] = round(time.monotonic() - started, 6)
         print(json.dumps(result, sort_keys=True))
@@ -463,8 +618,12 @@ if __name__ == '__main__':
     try:
         raise SystemExit(main())
     except (Refused, OSError, ValueError) as failure:
-        print(json.dumps({'result': 'FAIL', 'installed': False, 'activation': False,
-                          'enablement': 'UNKNOWN_UNMODIFIED',
-                          'rollback': 'UNKNOWN',
-                          'failure': failure_code(failure)}))
+        response = {'result': 'FAIL', 'installed': False, 'activation': False,
+                    'enablement': 'UNKNOWN_UNMODIFIED',
+                    'rollback': 'UNKNOWN', 'failure': failure_code(failure)}
+        if isinstance(failure, StagePrepareFailure):
+            response.update(stage=str(failure.stage), phase=failure.phase,
+                            stage_disposition=failure.disposition,
+                            rollback='NOT_REQUIRED')
+        print(json.dumps(response, sort_keys=True))
         raise SystemExit(1)

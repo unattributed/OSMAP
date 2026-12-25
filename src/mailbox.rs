@@ -399,7 +399,7 @@ mod tests {
             CommandExecution {
                 status_code: 0,
                 stdout: serde_json::json!([
-                    {"uid":"4", "flags":"\\Seen", "date.received":"2026-03-27 09:00:00 +0000", "size.virtual":"2048", "mailbox":"INBOX", "mailbox-guid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "guid":"fixture-4", "hdr.subject":"Quarterly report", "hdr.from":"Alice <alice@example.com>"},
+                    {"uid":"4", "flags":"\\Seen", "date.received":"2026-03-27 09:00:00 +0000", "size.virtual":"2048", "mailbox":"INBOX", "mailbox-guid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "guid":"fixture-4", "hdr.to":"private-recipient@example.test, ".repeat(20), "hdr.subject":"Quarterly report", "hdr.from":"Alice <alice@example.com>"},
                     {"uid":"5", "flags":"\\Seen \\Answered", "date.received":"2026-03-27 10:15:00 +0000", "size.virtual":"4096", "mailbox":"INBOX", "mailbox-guid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "guid":"fixture-5", "hdr.subject":"Follow-up", "hdr.from":"Bob <bob@example.com>"}
                 ]).to_string(),
                 stderr: String::new(),
@@ -419,6 +419,7 @@ mod tests {
 
         assert_eq!(messages.len(), 2);
         assert_eq!(messages[0].uid, 4);
+        assert_eq!(messages[0].to, None);
         assert_eq!(messages[0].mailbox_name, "INBOX");
         assert_eq!(messages[0].flags, vec!["\\Seen".to_string()]);
         assert_eq!(messages[0].subject.as_deref(), Some("Quarterly report"));

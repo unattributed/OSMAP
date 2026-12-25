@@ -4,9 +4,8 @@ use std::time::{Duration, Instant};
 use crate::auth::{CommandExecutor, SystemCommandExecutor, DEFAULT_EXTERNAL_COMMAND_TIMEOUT_SECS};
 
 use super::mailbox_json::{
-    parse_json_batch_guids, parse_json_search, parse_json_search_batch,
-    parse_json_search_batch_with_guids, parse_json_summaries, parse_json_view, SUMMARY_FIELDS,
-    VIEW_FIELDS,
+    parse_folder_listing, parse_json_batch_guids, parse_json_search, parse_json_search_batch,
+    parse_json_search_batch_with_guids, parse_json_view, SUMMARY_FIELDS, VIEW_FIELDS,
 };
 
 use super::{
@@ -649,7 +648,7 @@ where
                 reason: error.reason,
             })?;
 
-        let messages = parse_json_summaries(self.policy, &execution)?;
+        let (messages, omitted) = parse_folder_listing(self.policy, &execution)?;
         if messages
             .iter()
             .any(|message| message.mailbox_name != request.mailbox_name)
@@ -658,6 +657,25 @@ where
                 backend: "message-json-parser",
                 reason: "native list returned a different mailbox".into(),
             });
+        }
+        if omitted != 0 {
+            use crate::config::{LogFormat, LogLevel};
+            use crate::logging::{EventCategory, LogEvent, Logger};
+            use std::io::Write;
+            let event = LogEvent::new(
+                LogLevel::Warn,
+                EventCategory::Mailbox,
+                "message_list_preview_omitted",
+                "Recipient preview exceeded display limit",
+            )
+            .with_field("operation", "message_list")
+            .with_field("backend", "message-json-parser")
+            .with_field("reason_code", "to_preview_too_long")
+            .with_field("limit_bytes", self.policy.header_value_max_len.to_string())
+            .with_field("omitted_count", omitted.to_string())
+            .with_field("row_count", messages.len().to_string());
+            let line = Logger::new(LogFormat::Text, LogLevel::Info).render(&event);
+            let _ = writeln!(std::io::stderr().lock(), "{line}");
         }
         Ok(messages)
     }

@@ -82,6 +82,62 @@ Do not collapse these into a single `mail.access.log`/`mail.error.log` pair.
 Incident review needs to answer whether an event came from the Internet-facing
 OSMAP route or from a private operator/admin path.
 
+## Diagnosing a password service exit
+
+The matching `osmap_account_password` rc script sets
+`OSMAP_ACCOUNT_DIAGNOSTICS=1` for the foreground service. The script checks
+the root-owned, single-link mode 0600 destination
+`/var/log/osmap-account-password.log` before starting it. Keep this privileged
+log separate from the web logs. A binary update alone on an older rc script
+does not enable the new records. The fixed observer and the explicit metadata
+diagnostic command retain their existing output contracts.
+
+Read the log locally as an administrator. A first look at the most recent
+structured events on the affected host can use the following commands.
+
+```sh
+hostname
+date -u
+doas rcctl check osmap_account_password
+doas tail -n 200 /var/log/osmap-account-password.log | grep '^ts='
+```
+
+An agent can parse the structured lines as quoted key/value pairs with
+`shlex.split` and split each token on the first equals sign. Select
+`service=osmap_account_password`. Preserve file order for equal timestamps.
+Use UTC `ts`, numeric `ts_unix` and monotonic `uptime_ms` within a run.
+Legacy lines coexist with these records. Do not count them as extra incidents.
+
+| Action | How to interpret it |
+| --- | --- |
+| `starting`, `accept_loop_started` | The second record follows socket binding and confinement. Confirm the intended operation separately. |
+| `startup_failed` | Use the stage and metadata detail. An unknown suffix with no detail means the failing path supplied no finer category. Look for a preceding check failure. |
+| `check_failed` | Inspect the stage, check and reason. For protected directory identity changes, compare the first changed attribute against recent ownership, permissions or installation changes. The witness index is local to the captured directory set. File indexes 0, 1 and 2 denote configuration, mutation key and session proof key respectively. Do not print their contents. |
+| `retry_recovered` | The first directory check missed its deadline and the single bounded retry passed. Check scheduling and I/O pressure if this recurs. An identity change never triggers a retry. |
+| `service_loop_guard` | The service is leaving its accept loop. Check the immediately preceding observation and whether a stop was requested. Preserve this evidence before restarting. |
+| `request_failed` | One request failed. Counts are cumulative per endpoint and error in one run. Events are sampled at counts 1, 2, 4, 8 and so on. A gap in samples cannot establish recovery. |
+| `transaction_failed` | Inspect the stage and outcome before deciding whether any write took effect. Never repeat a password change based only on a log line. |
+| `service_failed`, `cleanup_unconfirmed` | Keep the original error separate from the socket cleanup result. Verify socket ownership before recovery. |
+| `stopped`, `exited` | Distinguish a normal stop from a returned error. A crash, forced kill or log write failure may leave no final record. |
+
+## Diagnosing a folder that fails to load
+
+On the same host, match the UTC time in `serve.log` with the operation in
+`mailbox-helper.log`. A web `message_list_failed` or HTTP 503 can result from
+a rejected field even with a running helper. Check the helper backend and
+reason before attributing the failure to authentication. Time alone cannot
+distinguish concurrent requests. Keep raw lines private.
+
+For a folder listing, the helper omits an overlong optional To preview after
+validating the complete value against the full header bound and control rules.
+The Sent view already displays “Recipient unavailable” for an absent preview.
+The message and its stored headers remain unchanged. A
+`message_list_preview_omitted` warning carries `reason_code=to_preview_too_long`,
+`limit_bytes`, `omitted_count` and `row_count`. It describes the parsed list,
+not delivery to the browser. The helper still rejects malformed rows, invalid
+message identities and values above the full header bound. Search and mutation
+verification retain their separate strict parsing.
+
 ## Current Categories
 
 The early logger currently distinguishes:

@@ -96,6 +96,16 @@ details. Recovery dispatch and pre-submission outcomes are recorded by the
 native account service. Verify actual log capture after installation: the
 original Toronto admin rc scripts discarded both output streams.
 
+The Admin rc startup path must validate its fixed runtime parent and create its
+own exact runtime directory if absent after boot. Install the reviewed
+`service_socket_recovery.py` with both Admin mappings before installing the rc
+scripts. Recovery removes only an abandoned, owned socket after process and
+listener checks; a live or uncertain listener refuses startup. Verify both
+the service process and its socket after activation. Do not manually unlink
+the socket to make a restart pass. Startup refusals write fixed `rc_pre` codes
+to `/var/log/daemon`; the recovery-refusal code states that `rc.subr` suppressed
+the helper's stderr, so inspect the exact process and socket before retrying.
+
 The running host configuration and its authenticated service/process observations are the **current operational fact**. Signed, reviewed repository configuration is the **intended design**. Differences must be inventoried and resolved before any overwrite.
 
 1. Preserve the target host's active configuration and record its state without exposing secrets.

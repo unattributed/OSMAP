@@ -44,6 +44,28 @@ def exclusive(path, content, uid, gid, mode=0o600):
         os.fsync(output.fileno())
 
 
+def admin_service_scripts():
+    binary = ROOT / "bin/osmap_public_admin_helper"
+    config = ROOT / "config/admin.json"
+    key = ROOT / "config/admin.key"
+    wrapper = ROOT / "bin/osmap_public_admin-run.ksh"
+    wrapper_text = (
+        "#!/bin/ksh\nset -eu\numask 077\nulimit -c 0\n"
+        f'socket="{ROOT}/run/admin.sock"\n[ ! -e "$socket" ] || exit 1\n'
+        f'exec "{binary}" "{config}" "{key}"\n'
+    )
+    process = f"{binary} {config} {key}".replace(".", r"\.")
+    rc_text = (
+        f'#!/bin/ksh\ndaemon="{wrapper}"\ndaemon_user="{HELPER}"\n'
+        'rc_bg=YES\nrc_reload=NO\n. /etc/rc.d/rc.subr\n'
+        f'pexp="{process}"\n'
+        'rc_pre() {\n'
+        ' /usr/local/bin/python3 /usr/local/libexec/osmap/service_socket_recovery.py osmap_public_admin\n'
+        '}\nrc_cmd "$1"\n'
+    )
+    return wrapper_text, rc_text
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--prepare", action="store_true")
@@ -152,18 +174,8 @@ def main():
         "accounts": inventory["accounts"],
     }
     exclusive(config, (json.dumps(settings, indent=2) + "\n").encode(), helper.pw_uid, group.gr_gid)
-    wrapper_text = (
-        "#!/bin/ksh\nset -eu\numask 077\nulimit -c 0\n"
-        f'socket="{ROOT}/run/admin.sock"\n[ ! -e "$socket" ] || exit 1\n'
-        f'"{binary}" "{config}" "{helper_key}" &\n'
-        'child=$!\ncleanup() { kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; [ ! -S "$socket" ] || rm -f "$socket"; }\n'
-        'trap cleanup EXIT HUP INT TERM\nwait "$child"\n'
-    )
+    wrapper_text, rc_text = admin_service_scripts()
     exclusive(wrapper, wrapper_text.encode(), helper.pw_uid, group.gr_gid, 0o700)
-    # rc.subr defaults pexp to the wrapper path alone.  The running script's
-    # full process arguments include the ksh interpreter.
-    rc_text = f'#!/bin/ksh\ndaemon="{wrapper}"\ndaemon_user="{HELPER}"\nrc_bg=YES\nrc_reload=NO\n. /etc/rc.d/rc.subr\npexp="/bin/ksh {wrapper}"\n'
-    rc_text += 'rc_pre() {\n /usr/local/bin/python3 /usr/local/libexec/osmap/service_socket_recovery.py osmap_public_admin\n}\nrc_cmd "$1"\n'
     exclusive(rc, rc_text.encode(), 0, 0, 0o555)
     subprocess.run(["/usr/sbin/rcctl", "disable", SERVICE], check=True, timeout=10)
     addition = (

@@ -1,6 +1,6 @@
 {
   "cargo_baseline": {
-    "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+    "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
     "cargo_toml_sha256": "9894519644d3b75da27dee3465001a7a25ad958ba3b31a6850f13668870645eb",
     "locked_package_count": 83
   },
@@ -27,13 +27,13 @@
         "status": "registry_and_lockfile_provenance"
       },
       "maintenance_status": {
-        "rationale": "Ammonia remains at the previously admitted 4.1.9 security patch for RUSTSEC-2026-0533. The refreshed graph changes only transitive url 2.5.8 to 2.5.9 for RUSTSEC-2026-0592 and form_urlencoded 1.2.2 to 1.2.3; the direct API and feature set are unchanged.",
+        "rationale": "Cargo.lock updates ammonia from 4.1.9 to 4.1.11 under the existing version requirement and feature selection.",
         "status": "security_patch_reviewed"
       },
       "name": "ammonia",
       "openbsd_compatibility": {
-        "rationale": "Previous 4.1.8 native build/installation evidence remains historical. The 4.1.9 patch changes namespace checks without changing APIs, dependencies or platform requirements. This publication is validated locally on Linux; no native OpenBSD test, deployment or installed qualification is claimed.",
-        "status": "unchanged_api_native_requalification_not_claimed"
+        "rationale": "The declared Rust minimum and edition are unchanged. Native OpenBSD build and installed qualification remain separate.",
+        "status": "native_requalification_pending"
       },
       "optional": false,
       "purpose": "Sanitise untrusted HTML email content to OSMAP's narrow browser-safe subset.",
@@ -41,25 +41,25 @@
       "replacement_analysis": "Replace only with a smaller, actively maintained HTML5-aware sanitizer that passes the complete hostile-content corpus.",
       "requirement": "~4.1.9",
       "sbom_effect": {
-        "rationale": "Nine direct declarations and 83 locked packages remain. The graph has no added or removed packages; only transitive url 2.5.8 to 2.5.9 and form_urlencoded 1.2.2 to 1.2.3 change under the existing ammonia 4.1.9 dependency.",
-        "status": "compatible_transitive_security_patch_no_graph_expansion"
+        "rationale": "Only ammonia and serde_json change versions and checksums. The lockfile retains 83 packages and all dependency edges.",
+        "status": "patches_no_graph_expansion"
       },
       "scope": "dependencies",
       "source": "crates.io",
       "transitive_dependency_inventory": {
-        "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+        "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
         "locked_package_count": 83,
         "rationale": "The exact transitive graph is bound by the reviewed Cargo.lock digest and locked package count.",
         "status": "bound_to_reviewed_lockfile"
       },
       "trust_boundary_justification": "Processes attacker-controlled message HTML immediately before server-rendered browser output.",
-      "trusted_computing_base_effect": "Updates the existing HTML sanitizer for mixed SVG/MathML namespace mutation XSS. The production allowlist, full SVG/MathML subtree removal, URL policy, typed HTML boundary and reader CSP remain unchanged.",
+      "trusted_computing_base_effect": "Updates the existing HTML sanitizer. OSMAP retains its rendering restrictions.",
       "unsafe_code_assessment": {
-        "rationale": "Reviewed exact downloaded 4.1.8 to 4.1.9 src/lib.rs diff against upstream tags: two namespace-transition guards and two regressions; no added unsafe code, public API, dependency or feature. This is not a complete transitive audit.",
-        "status": "changed_upstream_source_reviewed"
+        "rationale": "The downloaded source diff changes sanitizer rules, tree traversal, srcset and style handling. No new unsafe blocks were found in that diff.",
+        "status": "reviewed_patch_scope"
       },
       "vulnerability_review": {
-        "rationale": "Refreshed RustSec audit requires ammonia 4.1.9 for RUSTSEC-2026-0533 and url >=2.5.9 for RUSTSEC-2026-0592. The lockfile now resolves ammonia 4.1.9 and url 2.5.9 with no advisory ignores. Mandatory refreshed audit and normal delivery gates remain required.",
+        "rationale": "The refreshed dependency gate flagged RUSTSEC-2026-0716 against 4.1.9. The locked version 4.1.11 meets the reported patch requirements. No advisory exception is added.",
         "status": "patched_rustsec_gate_required"
       }
     },
@@ -105,7 +105,7 @@
       "scope": "dependencies",
       "source": "crates.io",
       "transitive_dependency_inventory": {
-        "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+        "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
         "locked_package_count": 83,
         "rationale": "The exact transitive graph is bound by the reviewed Cargo.lock digest and locked package count.",
         "status": "bound_to_reviewed_lockfile"
@@ -163,7 +163,7 @@
       "scope": "dependencies",
       "source": "crates.io",
       "transitive_dependency_inventory": {
-        "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+        "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
         "locked_package_count": 83,
         "rationale": "The exact transitive graph is bound by the reviewed Cargo.lock digest and locked package count.",
         "status": "bound_to_reviewed_lockfile"
@@ -221,7 +221,7 @@
       "scope": "dependencies",
       "source": "crates.io",
       "transitive_dependency_inventory": {
-        "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+        "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
         "locked_package_count": 83,
         "rationale": "The exact transitive graph is bound by the reviewed Cargo.lock digest and locked package count.",
         "status": "bound_to_reviewed_lockfile"
@@ -290,7 +290,7 @@
         "published_archive_cached_source_parity": "PASS"
       },
       "transitive_dependency_inventory": {
-        "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+        "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
         "locked_package_count": 83,
         "rationale": "Upstream declares no dependencies. Adds only the direct leaf qrcodegen; prior locked package versions/checksums unchanged.",
         "status": "bound_to_reviewed_lockfile"
@@ -350,7 +350,7 @@
       "scope": "dependencies",
       "source": "crates.io",
       "transitive_dependency_inventory": {
-        "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+        "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
         "locked_package_count": 83,
         "rationale": "The exact transitive graph is bound by the reviewed Cargo.lock digest and locked package count.",
         "status": "bound_to_reviewed_lockfile"
@@ -367,7 +367,7 @@
       }
     },
     {
-      "decision": "accepted_existing_baseline",
+      "decision": "accepted_dependency_change",
       "default_feature_review": {
         "rationale": "Default features are enabled and explicitly recorded; any change requires a new admission decision.",
         "status": "accepted_existing_default_features"
@@ -388,13 +388,13 @@
         "status": "registry_and_lockfile_provenance"
       },
       "maintenance_status": {
-        "rationale": "The locked version is part of the accepted build and passes current RustSec, source, licence, and duplicate-version gates. Upstream activity must be reassessed when it changes.",
-        "status": "accepted_existing_baseline"
+        "rationale": "Cargo.lock updates serde_json from 1.0.150 to 1.0.157 under the existing version requirement and feature selection.",
+        "status": "security_patch_reviewed"
       },
       "name": "serde_json",
       "openbsd_compatibility": {
-        "rationale": "Already in the accepted OSMAP build validated on the authoritative OpenBSD target. A new version or feature set requires renewed validation.",
-        "status": "validated_existing_runtime_baseline"
+        "rationale": "The declared Rust minimum and edition are unchanged. Native OpenBSD build and installed qualification remain separate.",
+        "status": "native_requalification_pending"
       },
       "optional": false,
       "purpose": "Encode and decode bounded JSON used by repository-owned state, evidence, and helper protocol surfaces.",
@@ -402,26 +402,26 @@
       "replacement_analysis": "Replacement requires an equally strict JSON implementation compatible with the existing serde model.",
       "requirement": "1.0.145",
       "sbom_effect": {
-        "rationale": "This previously admitted dependency is unchanged. S04-04 adds only qrcodegen1.8.0: nine direct declarations/83 locked packages, no new transitives. Earlier native evidence remains scoped to its original artifact.",
-        "status": "unchanged_dependency_with_leaf_addition"
+        "rationale": "Only ammonia and serde_json change versions and checksums. The lockfile retains 83 packages and all dependency edges.",
+        "status": "patches_no_graph_expansion"
       },
       "scope": "dependencies",
       "source": "crates.io",
       "transitive_dependency_inventory": {
-        "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+        "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
         "locked_package_count": 83,
         "rationale": "The exact transitive graph is bound by the reviewed Cargo.lock digest and locked package count.",
         "status": "bound_to_reviewed_lockfile"
       },
       "trust_boundary_justification": "Parses structured data crossing file, helper, and evidence boundaries.",
-      "trusted_computing_base_effect": "Existing accepted runtime trusted-computing-base component; this admission implementation adds governance only and no runtime delta.",
+      "trusted_computing_base_effect": "Updates the existing JSON parser and serializer used across service boundaries. The enabled features remain default and std.",
       "unsafe_code_assessment": {
-        "rationale": "No complete source-level unsafe audit of this existing upstream crate and transitive graph is claimed. New or changed dependencies require a fresh unsafe-code assessment.",
-        "status": "not_independently_source_audited_existing_baseline"
+        "rationale": "The Value formatter uses unchecked conversion on whole UTF-8 serializer writes. The new unchecked RawValue constructor is behind raw_value, which cargo tree shows is disabled. This is a focused review.",
+        "status": "reviewed_patch_scope"
       },
       "vulnerability_review": {
-        "rationale": "The supply-chain gate runs cargo audit --deny warnings against the refreshed RustSec advisory database.",
-        "status": "enforced_by_rustsec_gate"
+        "rationale": "The refreshed dependency gate flagged RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 against 1.0.150. The locked version 1.0.157 meets the reported patch requirements. No advisory exception is added.",
+        "status": "patched_rustsec_gate_required"
       }
     },
     {
@@ -466,7 +466,7 @@
       "scope": "dependencies",
       "source": "crates.io",
       "transitive_dependency_inventory": {
-        "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+        "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
         "locked_package_count": 83,
         "rationale": "The exact transitive graph is bound by the reviewed Cargo.lock digest and locked package count.",
         "status": "bound_to_reviewed_lockfile"
@@ -524,7 +524,7 @@
       "scope": "dependencies",
       "source": "crates.io",
       "transitive_dependency_inventory": {
-        "cargo_lock_sha256": "fff0cbcf3f059e4dbf1a9aaacf8019bf444ce594d86d51d72af6235d19987984",
+        "cargo_lock_sha256": "4796369e1231c6351f82c5fdd3dd7292072a4b3ac0d41c5d770c0aa1ae38d5b6",
         "locked_package_count": 83,
         "rationale": "The exact transitive graph is bound by the reviewed Cargo.lock digest and locked package count.",
         "status": "bound_to_reviewed_lockfile"

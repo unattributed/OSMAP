@@ -9,6 +9,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 
@@ -17,6 +18,9 @@ KSH = shutil.which("ksh")
 spec = importlib.util.spec_from_file_location("deployment_prepare", HERE / "deployment_prepare.py")
 prepare = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prepare)
+spec = importlib.util.spec_from_file_location("deployment_admin_prepare", HERE / "deployment_admin_prepare.py")
+admin_prepare = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(admin_prepare)
 RECOVERY = pathlib.Path(os.environ.get("OSMAP_TEST_RECOVERY_SOURCE", HERE.parent / "service_socket_recovery.py"))
 spec = importlib.util.spec_from_file_location("socket_recovery", RECOVERY)
 recovery = importlib.util.module_from_spec(spec)
@@ -29,11 +33,24 @@ FIXTURE = r'''
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <fcntl.h>
 int main(int argc, char **argv) {
     struct sockaddr_un address = {0};
     const char *path = getenv("OSMAP_TEST_SOCKET");
+    const char *barrier = getenv("OSMAP_TEST_BARRIER");
+    const char *ready_prefix = getenv("OSMAP_TEST_READY_PREFIX");
     if (argc != 3 || !path || strlen(path) >= sizeof(address.sun_path)) return 1;
     (void) argv;
+    if (barrier && ready_prefix) {
+        char ready[512];
+        int ready_length = snprintf(ready, sizeof(ready), "%s.%ld", ready_prefix, (long)getpid());
+        if (ready_length < 0 || ready_length >= (int)sizeof(ready)) return 4;
+        int marker = open(ready, O_WRONLY | O_CREAT | O_EXCL, 0600);
+        if (marker == -1) return 4;
+        close(marker);
+        for (int i = 0; i < 4 && access(barrier, F_OK) != 0; i++) sleep(1);
+        if (access(barrier, F_OK) != 0) return 4;
+    }
     int fd = socket(AF_UNIX, SOCK_STREAM, 0);
     if (fd == -1) return 2;
     address.sun_family = AF_UNIX;
@@ -197,6 +214,67 @@ class CryptoServiceScripts(unittest.TestCase):
         self.assertNotIn("trap ", wrapper)
         self.assertEqual(subprocess.run([KSH, "-n"], input=wrapper.encode(), timeout=2).returncode, 0)
         self.assertEqual(subprocess.run([KSH, "-n"], input=rc.encode(), timeout=2).returncode, 0)
+
+    def test_inventory_and_admin_concurrent_start_preserves_winner(self):
+        original_admin_root = admin_prepare.ROOT
+        admin_prepare.ROOT = self.root
+        try:
+            for service, label, binary_name, scripts in (
+                ("osmap_public_inventory", "inventory", "osmap_public_inventory_helper", prepare.inventory_service_scripts),
+                ("osmap_public_admin", "admin", "osmap_public_admin_helper", admin_prepare.admin_service_scripts),
+            ):
+                with self.subTest(service=service):
+                    binary = self.root / "bin" / binary_name
+                    shutil.copyfile(self.binary, binary)
+                    binary.chmod(0o700)
+                    listener = self.root / "run" / (label + ".sock")
+                    wrapper = self.root / "bin" / (service + "-run.ksh")
+                    source, rc = scripts()
+                    self.assertNotIn("rm ", source)
+                    self.assertNotIn("trap ", source)
+                    self.assertEqual(subprocess.run([KSH, "-n"], input=source.encode(), timeout=2).returncode, 0)
+                    self.assertEqual(subprocess.run([KSH, "-n"], input=rc.encode(), timeout=2).returncode, 0)
+                    process_pattern = next(line for line in rc.splitlines() if line.startswith("pexp=")).split('"')[1]
+                    exact = f"{binary} {self.root}/config/{label}.json {self.root}/config/{label}.key"
+                    self.assertIsNotNone(re.fullmatch(process_pattern, exact))
+                    self.assertIsNone(re.fullmatch(process_pattern, f"/bin/ksh {wrapper}"))
+                    wrapper.write_text(source)
+                    wrapper.chmod(0o700)
+                    barrier = self.root / (label + ".release")
+                    ready_prefix = self.root / (label + ".ready")
+                    environment = dict(os.environ, OSMAP_TEST_SOCKET=str(listener),
+                                       OSMAP_TEST_BARRIER=str(barrier),
+                                       OSMAP_TEST_READY_PREFIX=str(ready_prefix))
+                    processes = [subprocess.Popen([KSH, str(wrapper)], stdout=subprocess.PIPE,
+                                                  stderr=subprocess.PIPE, text=True, env=environment,
+                                                  start_new_session=True) for _ in range(2)]
+                    try:
+                        deadline = time.monotonic() + 2
+                        while len(list(self.root.glob(ready_prefix.name + ".*"))) != 2 and time.monotonic() < deadline:
+                            time.sleep(0.01)
+                        self.assertEqual(len(list(self.root.glob(ready_prefix.name + ".*"))), 2,
+                                         "both helpers must pass the wrapper precheck")
+                        barrier.touch()
+                        deadline = time.monotonic() + 2
+                        while all(process.poll() is None for process in processes) and time.monotonic() < deadline:
+                            time.sleep(0.01)
+                        self.assertEqual(sum(process.poll() is None for process in processes), 1)
+                        self.assertEqual(next(process.poll() for process in processes if process.poll() is not None), 3)
+                        self.assertTrue(listener.is_socket(), "losing start must retain the winner's socket")
+                        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+                            probe.settimeout(0.25)
+                            probe.connect(str(listener))
+                    finally:
+                        for process in processes:
+                            if process.poll() is None:
+                                os.killpg(process.pid, signal.SIGTERM)
+                                process.wait(timeout=2)
+                            process.stdout.close()
+                            process.stderr.close()
+                        if listener.exists():
+                            listener.unlink()
+        finally:
+            admin_prepare.ROOT = original_admin_root
 
 
 if __name__ == "__main__":

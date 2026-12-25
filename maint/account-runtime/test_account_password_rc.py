@@ -62,7 +62,9 @@ class AccountPasswordRcTests(unittest.TestCase):
             program = runtime + '\n' + start + '\n' + '''
 rc_configtest() { return 0; }
 rc_prepare_log() { return 0; }
-rc_exec() { : > "$RC_TEST_LAUNCH"; }
+daemon=/usr/local/libexec/osmap/account-passwd
+helper_log=/var/log/osmap-account-password.log
+rc_exec() { print -r -- "$1" > "$RC_TEST_LAUNCH"; }
 rc_start
 '''
             result = subprocess.run(['ksh'], input=program, text=True, capture_output=True,
@@ -73,6 +75,10 @@ rc_start
                 self.assertEqual((path.lstat().st_ino, path.lstat().st_mode,
                     os.readlink(path) if path.is_symlink() else
                     path.read_bytes() if path.is_file() else None), expected)
+            if launch.exists():
+                self.assertEqual(launch.read_text().strip(),
+                    'OSMAP_ACCOUNT_DIAGNOSTICS=1 /usr/local/libexec/osmap/account-passwd '
+                    '>> /var/log/osmap-account-password.log 2>&1')
             return result, launch.exists(), state
 
     def test_missing_and_correct_existing_directories(self):
