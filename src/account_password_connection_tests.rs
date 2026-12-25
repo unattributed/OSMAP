@@ -335,7 +335,9 @@ fn actual_guarded_socket_exchange_requires_pending_ack_eof_before_one_write() {
                             // receive the terminal receipt. This must not roll
                             // back the committed credential or epoch, or issue
                             // a second SQL write to recover an acknowledgement.
-                            client.shutdown(Shutdown::Read).unwrap();
+                            // A read half-close can still accept a peer write on
+                            // OpenBSD. Close the endpoint before releasing the writer.
+                            drop(client);
                             read_closed.send(()).unwrap();
                             return None;
                         }

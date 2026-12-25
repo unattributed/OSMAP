@@ -72,13 +72,15 @@ fn run_with_socket(
     }
 
     let mut stream = UnixStream::connect(socket_path).map_err(|_| Error::Unavailable)?;
-    apply_openbsd_confinement(socket_path)?;
     stream
         .set_read_timeout(Some(IO_TIMEOUT))
         .map_err(|_| Error::Unavailable)?;
     stream
         .set_write_timeout(Some(IO_TIMEOUT))
         .map_err(|_| Error::Unavailable)?;
+    // SO_RCVTIMEO and SO_SNDTIMEO require socket authority on OpenBSD.
+    // Drop it before sending or receiving any controller bytes.
+    apply_openbsd_confinement(socket_path)?;
     let header = format!(
         "POST /learnspam HTTP/1.1\r\nHost: localhost\r\nContent-Type: message/rfc822\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         message.len()
@@ -166,38 +168,81 @@ mod tests {
     use std::os::unix::net::UnixListener;
     use std::thread;
 
-    fn socket_path(name: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("osmap-rspamd-{name}-{}", std::process::id()))
+    fn socket_path(name: &str, pid: u32) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("osmap-rspamd-{name}-{pid}"))
     }
 
-    #[test]
-    fn fixed_learning_request_sends_only_message_bytes_and_accepts_200() {
-        let path = socket_path("ok");
-        let _ = std::fs::remove_file(&path);
+    // The production client pledges the whole process. Run it in a dedicated
+    // child so neither the fake controller nor other tests inherit its seal.
+    fn check_controller(confirmed: bool) {
+        let name = if confirmed { "ok" } else { "unconfirmed" };
+        if let Ok(parent) = std::env::var("OSMAP_TEST_FEEDBACK_PARENT") {
+            let path = socket_path(name, parent.parse().unwrap());
+            #[cfg(target_os = "openbsd")]
+            crate::openbsd::seal_feedback_fixture(&path).unwrap();
+            let mut input = &b"Subject: fixture\r\n\r\nbody"[..];
+            let mut output = Vec::new();
+            let result = run_with_socket(&path, &mut input, &mut output);
+            if confirmed {
+                assert_eq!(result, Ok(()));
+                assert_eq!(output, b"learned\n");
+            } else {
+                assert_eq!(result, Err(Error::Uncertain));
+                assert!(output.is_empty());
+            }
+            return;
+        }
+        let path = socket_path(name, std::process::id());
         let listener = UnixListener::bind(&path).unwrap();
+        listener.set_nonblocking(true).unwrap();
         let worker = thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
+            let end = std::time::Instant::now() + IO_TIMEOUT;
+            let mut stream = loop {
+                match listener.accept() {
+                    Ok((stream, _)) => break stream,
+                    Err(e)
+                        if e.kind() == io::ErrorKind::WouldBlock
+                            && std::time::Instant::now() < end =>
+                    {
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(_) => panic!("feedback fixture did not connect"),
+                }
+            };
+            stream.set_read_timeout(Some(IO_TIMEOUT)).unwrap();
             let mut request = Vec::new();
             stream.read_to_end(&mut request).unwrap();
             let text = String::from_utf8_lossy(&request);
             assert!(text.starts_with("POST /learnspam HTTP/1.1\r\n"));
             assert!(text.contains("Content-Type: message/rfc822\r\n"));
             assert!(text.ends_with("Subject: fixture\r\n\r\nbody"));
-            stream
-                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 16\r\n\r\n{\"success\":true}")
-                .unwrap();
+            let body = if confirmed {
+                r#"{"success":true}"#
+            } else {
+                "{}"
+            };
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
         });
-        let mut input = &b"Subject: fixture\r\n\r\nbody"[..];
-        let mut output = Vec::new();
-        assert_eq!(run_with_socket(&path, &mut input, &mut output), Ok(()));
-        assert_eq!(output, b"learned\n");
+        let child = crate::auth::feedback_client_fixture(confirmed).output();
+        std::fs::remove_file(path).unwrap();
+        assert!(child.unwrap().status.success());
         worker.join().unwrap();
-        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn fixed_learning_request_sends_only_message_bytes_and_accepts_200() {
+        check_controller(true);
     }
 
     #[test]
     fn empty_input_is_refused_before_controller_connection() {
-        let path = socket_path("empty");
+        let path = socket_path("empty", std::process::id());
         let mut input = &b""[..];
         let mut output = Vec::new();
         assert_eq!(
@@ -208,25 +253,6 @@ mod tests {
 
     #[test]
     fn two_hundred_without_success_confirmation_is_uncertain() {
-        let path = socket_path("unconfirmed");
-        let _ = std::fs::remove_file(&path);
-        let listener = UnixListener::bind(&path).unwrap();
-        let worker = thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut request = Vec::new();
-            stream.read_to_end(&mut request).unwrap();
-            stream
-                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
-                .unwrap();
-        });
-        let mut input = &b"Subject: fixture\r\n\r\nbody"[..];
-        let mut output = Vec::new();
-        assert_eq!(
-            run_with_socket(&path, &mut input, &mut output),
-            Err(Error::Uncertain)
-        );
-        assert!(output.is_empty());
-        worker.join().unwrap();
-        let _ = std::fs::remove_file(path);
+        check_controller(false);
     }
 }

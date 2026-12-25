@@ -264,6 +264,20 @@ fn configure_account_admission(command: &mut Command) {
 }
 
 #[cfg(all(test, unix))]
+pub(crate) fn feedback_client_fixture(confirmed: bool) -> Command {
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    let case = if confirmed {
+        "rspamd_feedback_helper::tests::fixed_learning_request_sends_only_message_bytes_and_accepts_200"
+    } else {
+        "rspamd_feedback_helper::tests::two_hundred_without_success_confirmation_is_uncertain"
+    };
+    command
+        .args(["--exact", case, "--test-threads=1"])
+        .env("OSMAP_TEST_FEEDBACK_PARENT", std::process::id().to_string());
+    command
+}
+
+#[cfg(all(test, unix))]
 pub(crate) fn admission_root_cwd_fixture_command() -> std::io::Result<Command> {
     let mut command = Command::new(std::env::current_exe()?);
     command.env("OSMAP_TEST_ADMISSION_ROOT_CWD_CHILD", "1").args([
